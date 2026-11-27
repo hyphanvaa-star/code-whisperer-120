@@ -369,3 +369,5 @@
 - [x] V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc (gõ chữ / tick giá trị, nhiều cột cùng lúc, nút Bỏ lọc); bộ lọc giữ khi bảng tự làm mới. Chưa publish.
 - [x] V 7.99: defect tăng tiêu thụ nhiên liệu chỉ đỏ khi kế hoạch chưa có EXTRA; performance penalty cất/hạ cánh chỉ là lưu ý; bảng LIMIT dạng thẻ theo mức độ. Chưa publish.
 - [x] V 8.06: khung tên đầu trang theo bản nháp A (tấm đỏ phẳng, sọc vàng mảnh, hàng 2 cỡ 15, hàng 3 cỡ 13.5); xem 1900/1366 ngày/đêm đạt. Chưa publish.
+- [x] V 8.08: gỡ thông báo "Có bản mới ở tab/máy khác" ở Flight Planning; hàng nút Flight Planning thiết kế lại. Chưa publish.
+- [x] V 8.09: 4 hàng nút tab công cụ (Nạp / PIB-WX / FliteBrief / Khác) thiết kế lại. Chưa publish.

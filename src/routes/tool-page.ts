@@ -48,6 +48,7 @@ import { patchLimitTipPage } from '@/lib/tool/port/limit_tip';
 import { patchBriefingAttentionPage } from '@/lib/tool/port/briefing_attention';
 import { patchTabLauncherPage } from '@/lib/tool/port/tab_launcher';
 import { patchCrewlistTabKeepPage } from '@/lib/tool/port/crewlist_tab_keep';
+import { patchToolRowsSkinPage } from '@/lib/tool/port/tool_rows_skin';
 import { patchCmpColFilterPage } from '@/lib/tool/port/cmp_col_filter';
 import { patchKhbAirportHoverPage } from '@/lib/tool/port/khb_airport_hover';
 import { patchKhbAirportWxPage } from '@/lib/tool/port/khb_airport_wx';
@@ -3479,7 +3480,8 @@ function nmPaintPinBar(n, place){`)
     // V 8.07: sửa tay ô NGÀY ở Flight Planning (delay qua nửa đêm) thì TAF sân bay tự đối chiếu lại theo ngày mới.
     // V 8.08: gỡ thông báo "Có bản mới ở tab/máy khác" (tab đang sửa tự lưu tiếp); hàng nút Flight Planning thiết kế lại.
     .replace('</head>', () => KHB_BAR_V2 + '</head>')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.08')
+    // V 8.09: 4 hàng nút tab công cụ (Nạp / PIB-WX / FliteBrief / Khác) thiết kế lại — bảng trắng phẳng, nút có biểu tượng nét (port/tool_rows_skin.ts).
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.09')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
@@ -3915,6 +3917,7 @@ function paintExtra(td, f){`)
   cached = patchTabLauncherPage(cached);
   cached = patchCrewlistTabKeepPage(cached);
   cached = patchCmpColFilterPage(cached);
+  cached = patchToolRowsSkinPage(cached);
   return cached;
 }
 
