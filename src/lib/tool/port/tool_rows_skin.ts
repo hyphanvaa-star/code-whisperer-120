@@ -22,6 +22,18 @@ const ICONS: Array<[string, string]> = [
   ['#splitPdfPick', 'M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12'],
 ];
 
+/** V 8.10 — nút phụ mỗi loại một màu (chữ, viền, nền nhạt cùng tông) thay cho xám đen; nút chính vẫn đỏ. */
+const TINTS: Array<[string, string]> = [
+  ['#tlFillDsp,#tlFillMissing,#tlFillBrief', '#1d4ed8'],
+  ['#owaLogin', '#0369a1'],
+  ['.tl-quick[onclick*="gdPrint"]', '#6d28d9'],
+  ['.tl-quick[onclick*="aeDraft"]', '#b45309'],
+  ['#atPick', '#0f766e'],
+  ['#tlEditBrief', '#4338ca'],
+  ['#splitPdfPick', '#be185d'],
+];
+const TINT_DEFAULT = '#0e7490';
+
 const B = '#wrapTool:not(#_):not(#_):not(#_) .tool-row .btn';
 const RED = ':is(.t-go,.t-ok)';
 const NEUTRAL = ':not(.t-go,.t-ok)';
@@ -51,11 +63,12 @@ ${B}:focus-visible{outline:2px solid #0f172a;outline-offset:2px}
 ${B}${RED}{--tr-fg:#fff;background:#E31937!important;background-image:none!important;border:1px solid #E31937!important;
   color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 1px 2px rgba(176,16,40,.35)!important}
 ${B}${RED}:hover:not(:disabled){background:#B01028!important;border-color:#B01028!important}
-${B}${NEUTRAL}{--tr-fg:#1e293b;background:#fff!important;background-image:none!important;border:1px solid #d5dbe5!important;
-  color:#1e293b!important;-webkit-text-fill-color:#1e293b!important;box-shadow:0 1px 1px rgba(15,23,42,.04)!important}
-${B}${NEUTRAL}:not(#_) *{color:#1e293b!important;-webkit-text-fill-color:#1e293b!important}
-${B}${NEUTRAL}:hover:not(:disabled){background:#f1f5f9!important;border-color:#94a3b8!important}
-${B}${NEUTRAL}:is(.on,[aria-pressed="true"]){--tr-fg:#fff;background:#0f172a!important;border-color:#0f172a!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+${B}${NEUTRAL}{--tc:${TINT_DEFAULT};--tr-fg:var(--tc);background:color-mix(in srgb,var(--tc) 8%,#fff)!important;background-image:none!important;
+  border:1px solid color-mix(in srgb,var(--tc) 32%,#fff)!important;color:var(--tc)!important;-webkit-text-fill-color:var(--tc)!important;box-shadow:0 1px 1px rgba(15,23,42,.04)!important}
+${TINTS.map(([sel, c]) => `${B}:is(${sel}){--tc:${c}}`).join('\n')}
+${B}${NEUTRAL}:not(#_) *{color:var(--tc)!important;-webkit-text-fill-color:var(--tc)!important}
+${B}${NEUTRAL}:hover:not(:disabled){background:color-mix(in srgb,var(--tc) 16%,#fff)!important;border-color:color-mix(in srgb,var(--tc) 60%,#fff)!important}
+${B}${NEUTRAL}:is(.on,[aria-pressed="true"]){--tr-fg:#fff;background:var(--tc)!important;border-color:var(--tc)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 ${B}:disabled{opacity:.5!important;box-shadow:none!important}
 ${B} .bf-attn-badge:not(#_){color:#fff!important;-webkit-text-fill-color:#fff!important}
 ${ICONS.map(([sel, d]) => `#wrapTool:not(#_):not(#_):not(#_) .tool-row .btn:is(${sel})::before{content:"";flex:none;width:14px;height:14px;background:var(--tr-fg,#1e293b);mask:url("data:image/svg+xml,${svg(d)}") center/contain no-repeat}`).join('\n')}
@@ -90,10 +103,11 @@ html.night #wrapTool:not(#_) .toolbars{background:#151922!important;border-botto
 html.night #wrapTool:not(#_):not(#_) .tool-row{border-bottom-color:#232a36!important;color:#e2e8f0}
 html.night #wrapTool:not(#_):not(#_) .tool-row > .tlbl{color:#e2e8f0!important;background:transparent!important;text-shadow:none!important}
 html.night #wrapTool:not(#_):not(#_) .tool-row .tg + .tg{border-left-color:#2f3747!important}
-html.night ${B}${NEUTRAL}{--tr-fg:#e2e8f0;background:#1e2430!important;border-color:#3a4050!important;color:#e2e8f0!important;-webkit-text-fill-color:#e2e8f0!important}
-html.night ${B}${NEUTRAL}:not(#_) *{color:#e2e8f0!important;-webkit-text-fill-color:#e2e8f0!important}
-html.night ${B}${NEUTRAL}:hover:not(:disabled){background:#2a3344!important;border-color:#64748b!important}
-html.night ${B}${NEUTRAL}:is(.on,[aria-pressed="true"]){--tr-fg:#0f172a;background:#e2e8f0!important;border-color:#e2e8f0!important;color:#0f172a!important;-webkit-text-fill-color:#0f172a!important}
+html.night ${B}${NEUTRAL}{--tn:color-mix(in srgb,var(--tc) 45%,#fff);--tr-fg:var(--tn);background:color-mix(in srgb,var(--tc) 24%,#1e2430)!important;
+  border-color:color-mix(in srgb,var(--tc) 55%,#1e2430)!important;color:var(--tn)!important;-webkit-text-fill-color:var(--tn)!important}
+html.night ${B}${NEUTRAL}:not(#_) *{color:var(--tn)!important;-webkit-text-fill-color:var(--tn)!important}
+html.night ${B}${NEUTRAL}:hover:not(:disabled){background:color-mix(in srgb,var(--tc) 38%,#1e2430)!important;border-color:color-mix(in srgb,var(--tc) 80%,#fff)!important}
+html.night ${B}${NEUTRAL}:is(.on,[aria-pressed="true"]){--tr-fg:#fff;background:var(--tc)!important;border-color:var(--tc)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html.night #wrapTool:not(#_):not(#_) .tool-row select{background-color:#1e2430!important;border-color:#3a4050!important;color:#e2e8f0!important}
 html.night #wrapTool:not(#_):not(#_) .tool-row label.chk{color:#cbd5e1;background:transparent!important}
 html.night #wrapTool:not(#_):not(#_) .tool-row label.chk input[type=number],html.night #wrapTool:not(#_):not(#_) .bf-alarm-mins{background:#1e2430!important;border-color:#3a4050!important;color:#e2e8f0!important}
