@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { patchCmpValidationPage, cmpValidationVerdict, cmpRegState, cmpAtcRegIssues } from '../cmp_validation';
+import { patchCmpValidationPage, cmpValidationVerdict, cmpValidationVerified, cmpRegState, cmpAtcRegIssues } from '../cmp_validation';
 
 const patched = patchCmpValidationPage('function renderCompareTable(d, opts){');
 const start = patched.indexOf('function cmpActionFlight');
@@ -26,6 +26,17 @@ describe('Compare Validation', () => {
   it('keeps failed checks ahead of near-limit checks', () => {
     expect(cmpValidationVerdict([{ label: 'TOW', level: 'bad' }, { label: 'LWT', level: 'warn' }])).toBe('bad');
     expect(cmpValidationVerdict([{ label: 'TOW', level: 'ok' }])).toBe('good');
+  });
+
+  it('turns a verified violation green but keeps it flagged, and leaves unverified ones red', () => {
+    const items = [{ label: 'ETP', level: 'bad' }, { label: 'CI/TAXI', level: 'bad' }, { label: 'TOW', level: 'ok' }];
+    const one = cmpValidationVerified(items, (i) => i.label === 'ETP');
+    expect(one[0]).toMatchObject({ level: 'ok', verified: true });
+    expect(cmpValidationVerdict(one as never)).toBe('bad');
+    const both = cmpValidationVerified(items, () => true);
+    expect(cmpValidationVerdict(both as never)).toBe('good');
+    expect(both.filter((i) => 'verified' in i)).toHaveLength(2);
+    expect('verified' in both[2]!).toBe(false);
   });
 });
 

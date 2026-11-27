@@ -9,6 +9,11 @@ export function cmpValidationVerdict(items: { label: string; level: 'ok' | 'warn
   return 'good';
 }
 
+/** A dispatcher-verified violation counts as passed for the verdict but stays flagged; only the exact verified finding is covered. */
+export function cmpValidationVerified<T extends { level: string }>(items: T[], isVerified: (item: T, index: number) => boolean) {
+  return items.map((item, index) => (item.level === 'bad' && isVerified(item, index) ? { ...item, level: 'ok', verified: true } : item));
+}
+
 export function cmpRegState(fpl: unknown, flite: unknown, aims: unknown, versionChanged = false) {
   const norm = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const p = norm(fpl), f = norm(flite), a = norm(aims);
@@ -286,11 +291,27 @@ function cmpAtcPaint(r){
 function cmpTipEnsure(){
   if(window.__cmpTip) return;
   const tip = window.__cmpTip = document.createElement("div"); tip.className = "cmp-tip"; document.body.appendChild(tip);
+  let hideTimer = 0;
+  // The Validation tip holds buttons: give the pointer time to cross the gap between the cell and the tip.
+  const hide = () => {
+    clearTimeout(hideTimer);
+    if(tip.classList.contains("cmp-tip-validation") && tip.classList.contains("on")) hideTimer = setTimeout(() => tip.classList.remove("on"), 350);
+    else tip.classList.remove("on");
+  };
+  tip.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-cmp-vf]");
+    if(!b || !tip._cell) return;
+    e.preventDefault(); e.stopPropagation();
+    const td = cmpValVerifySet(tip._cell.dataset.sid, Number(b.dataset.cmpVf), b.dataset.cmpVfOn === "1");
+    if(td){ tip._cell = td; tip.innerHTML = td.dataset.ctip; }
+  });
   document.addEventListener("mouseover", e => {
-    if(tip.contains(e.target)) return;
+    if(tip.contains(e.target)){ clearTimeout(hideTimer); return; }
     const c = e.target.closest && e.target.closest("td[data-ctip]");
-    if(!c){ tip.classList.remove("on"); return; }
+    if(!c){ hide(); return; }
+    clearTimeout(hideTimer);
     if(typeof tipRelease === "function") tipRelease();
+    tip._cell = c;
     tip.innerHTML = c.dataset.ctip; tip.classList.toggle("cmp-tip-validation", !!c.dataset.ctipW); tip.classList.add("on");
     const zoom = (parseFloat(document.documentElement.style.zoom) || 1) * (parseFloat(document.body.style.zoom) || 1);
     tip.style.zoom = String(1 / zoom);
@@ -309,10 +330,10 @@ function cmpTipEnsure(){
   });
   document.addEventListener("mouseout", e => {
     const c = e.target.closest && e.target.closest("td[data-ctip]");
-    if(c && !(e.relatedTarget && (c.contains(e.relatedTarget) || tip.contains(e.relatedTarget)))) tip.classList.remove("on");
+    if(c && !(e.relatedTarget && (c.contains(e.relatedTarget) || tip.contains(e.relatedTarget)))) hide();
   });
-  tip.addEventListener("mouseleave", () => tip.classList.remove("on"));
-  document.addEventListener("scroll", e => {if(!tip.contains(e.target)) tip.classList.remove("on");}, true);
+  tip.addEventListener("mouseleave", () => { clearTimeout(hideTimer); tip.classList.remove("on"); });
+  document.addEventListener("scroll", e => {if(!tip.contains(e.target)){ clearTimeout(hideTimer); tip.classList.remove("on"); }}, true);
 }
 function cmpAtcPut(f, status, error, reg, eobt, dof){
   const key = cmpAtcKey(f), prev = cmpAtcCache.get(key);
@@ -457,11 +478,37 @@ async function cmpReadFplRegs(rows){
   }
 }
 const cmpValidationVerdict = ${cmpValidationVerdict.toString()};
+const cmpValidationVerified = ${cmpValidationVerified.toString()};
+// Verified violations are browser-local per user, bound to the sector identity AND the exact finding text, so a new or changed violation is red again.
+const cmpValVf = new Map();
+function cmpValVfKey(td, item){
+  let uid = "";
+  try { uid = window.parent.__fbUserId ? window.parent.__fbUserId() || "" : ""; } catch(_){}
+  return {uid, key: JSON.stringify([uid, td.dataset.cmpValKey || td.dataset.sid, item.label, String(item.text || "")])};
+}
+function cmpValVfHas(td, item){
+  const k = cmpValVfKey(td, item);
+  if(cmpValVf.has(k.key)) return cmpValVf.get(k.key);
+  let on = false;
+  if(k.uid){ try { on = localStorage.getItem("sohee:compare-val-vf:v1:" + k.key) === "1"; } catch(_){} }
+  cmpValVf.set(k.key, on);
+  return on;
+}
+function cmpValVerifySet(sid, index, on){
+  const td = document.querySelector('#cmpBody td[data-w="val"][data-sid="' + sid + '"]');
+  const item = td && td._cmpValItems && td._cmpValItems[index];
+  if(!item || !(item.level === "bad" || item.verified)) return null;
+  const k = cmpValVfKey(td, item);
+  cmpValVf.set(k.key, !!on);
+  if(k.uid){ try { if(on) localStorage.setItem("sohee:compare-val-vf:v1:" + k.key, "1"); else localStorage.removeItem("sohee:compare-val-vf:v1:" + k.key); } catch(_){} }
+  cmpValPaint(sid);
+  return document.querySelector('#cmpBody td[data-w="val"][data-sid="' + sid + '"]');
+}
 const CMP_VAL_KEYS = [["fuel","FUEL"],["tow","TOW"],["lwt","LWT"],["ezfw","ZFW"],["rres","CONT/ERA"],["etp","ETP"]];
 function cmpValPaint(sid){
   const td = document.querySelector('#cmpBody td[data-w="val"][data-sid="' + sid + '"]');
   if(!td) return;
-  const tr = td.closest("tr"), items = [];
+  const tr = td.closest("tr"), raw = [];
   for(const [k, label] of CMP_VAL_KEYS){
     const c = tr.querySelector('td[data-w="' + k + '"]');
     const t = c ? c.textContent.trim() : "";
@@ -473,14 +520,17 @@ function cmpValPaint(sid){
     }
     else if(c.querySelector(".bad,.crit,.pcr-hot,.fuel-tight")) level = "bad";
     else if(c.querySelector(".warn,.pcr-near")) level = "warn";
-    items.push({label, level, text: (c && (c.title || c.getAttribute("data-tip"))) || t});
+    raw.push({label, level, text: (c && (c.title || c.getAttribute("data-tip"))) || t});
   }
   {
     const wc = (typeof W_CACHE !== "undefined" && W_CACHE[sid]) || null;
     const cx = wc && wc.citx;
     const level = !wc ? "pending" : !cx ? "pending" : cx.ok === false ? "bad" : cx.ok === true ? "ok" : "warn";
-    items.push({label: "CI/TAXI", level, text: (cx && cx.tip) || "Chưa đọc được CI / Taxi từ OFP."});
+    raw.push({label: "CI/TAXI", level, text: (cx && cx.tip) || "Chưa đọc được CI / Taxi từ OFP."});
   }
+  const items = cmpValidationVerified(raw, item => cmpValVfHas(td, item));
+  const flagged = items.some(i => i.verified);
+  td._cmpValItems = items;
   // CI/TAXI still loading must not hold the whole cell at "Chờ dữ liệu"; only a real read/compare result counts.
   const v = cmpValidationVerdict(items.filter(i => !(i.label === "CI/TAXI" && i.level === "pending")));
   td.dataset.val = v;
@@ -490,6 +540,12 @@ function cmpValPaint(sid){
   // Compact verdict: yellow reads only "Margin", red only "Violation"; per-item detail lives in the hover tip.
   head.textContent = v === "good" ? "Good" : v === "bad" ? "Violation" : v === "warn" ? "Margin" : "Chờ dữ liệu";
   td.appendChild(head);
+  if(flagged){
+    const mark = document.createElement("span");
+    mark.className = "cmp-val-flag"; mark.textContent = "!";
+    mark.setAttribute("aria-label", "Có vi phạm đã verify");
+    td.append(" ", mark);
+  }
   td.removeAttribute("title");
   const escV = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const tagTxt = {ok:"OK", warn:"Margin", bad:"Violation", pending:"Chưa có"};
@@ -497,8 +553,11 @@ function cmpValPaint(sid){
   const symbols = {FUEL:"⛽",TOW:"↗",LWT:"↘",ZFW:"⚖","CONT/ERA":"⛨",ETP:"⌖","CI/TAXI":"⚙"};
   td.dataset.ctip = '<div class="cmp-validation-flight">' + escV(td.dataset.cmpValCallsign || "") + '</div><div class="cmp-tip-h">Validation</div><div class="cmp-vs-grid">' + items.map((i, index) => {
     const lines = String(i.text || "").split("\\n").map(x => x.trim()).filter(Boolean);
-    return '<div class="cmp-vs metric-' + index + ' ' + i.level + '"><div class="cmp-vs-h"><span><b class="cmp-vs-icon" aria-hidden="true">' + symbols[i.label] + '</b>' + escV(i.label) + '</span><em>' + tagTxt[i.level] + '</em></div>'
-      + lines.map(l => '<div class="cmp-vs-l">' + escV(l).replace(/(còn\\s+-?[\\d,]+\\s*kg?)/i, "<b>$1</b>") + '</div>').join("") + '</div>';
+    const act = i.verified ? '<button type="button" class="cmp-vs-vf off" data-cmp-vf="' + index + '" data-cmp-vf-on="0">Bỏ verify</button>'
+      : i.level === "bad" ? '<button type="button" class="cmp-vs-vf" data-cmp-vf="' + index + '" data-cmp-vf-on="1">✔ Verify</button>' : "";
+    return '<div class="cmp-vs metric-' + index + ' ' + i.level + (i.verified ? ' vfd' : '') + '"><div class="cmp-vs-h"><span><b class="cmp-vs-icon" aria-hidden="true">' + symbols[i.label] + '</b>' + escV(i.label) + '</span><em>' + (i.verified ? "Verified" : tagTxt[i.level]) + '</em>'
+      + (i.verified ? '<b class="cmp-vs-flag" title="Đã verify — vẫn có vi phạm">!</b>' : "") + '</div>'
+      + act + lines.map(l => '<div class="cmp-vs-l">' + escV(l).replace(/(còn\\s+-?[\\d,]+\\s*kg?)/i, "<b>$1</b>") + '</div>').join("") + '</div>';
   }).join("") + '</div>';
   cmpTipEnsure();
 }
@@ -522,7 +581,11 @@ function renderCompareTable(d, opts){`)
       const td = document.createElement("td");
       td.dataset.w = k;
       td.dataset.sid = r.sector_id;
-      if(k === "val") td.dataset.cmpValCallsign = r.callsign;
+      if(k === "val"){
+        td.dataset.cmpValCallsign = r.callsign;
+        const vf = cmpActionFlight(r);
+        td.dataset.cmpValKey = JSON.stringify([r.sector_id, r.callsign, vf ? vf.std : r.std, r.dep, r.arr]);
+      }
       td.innerHTML = '<span class="v q">…</span>';
       tr.appendChild(td);
     }`)
@@ -615,11 +678,20 @@ function renderCompareTable(d, opts){`)
 #cmpMessageChannel .btn[data-channel="AviWeb"]{border-color:var(--batch-accent)!important;color:var(--batch-accent)!important;-webkit-text-fill-color:var(--batch-accent)!important}
 html.night #cmpMessageChannel{--batch-paper:var(--batch-night-paper);--batch-ink:var(--batch-night-ink);--batch-line:var(--batch-night-line);--batch-selected:var(--batch-night-selected)}
 @media(max-width:480px){#cmpMessageChannel header{padding:16px}#cmpMessageChannel h2{font-size:20px}#cmpMessageChannel .cmp-channel-actions{padding:20px 16px;gap:10px}}
-.cmptbl td[data-w="val"]{min-width:74px;max-width:90px;white-space:normal;font-size:12px;line-height:1.35}
+.cmptbl td[data-w="val"]{min-width:74px;max-width:116px;white-space:nowrap;font-size:12px;line-height:1.35}
 .cmptbl .cmp-val-head{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;background:#e5e7eb;color:#374151}
 .cmptbl td[data-val="good"] .cmp-val-head{background:#16a34a;color:#fff}
 .cmptbl td[data-val="warn"] .cmp-val-head{background:#facc15;color:#422006}
 .cmptbl td[data-val="bad"] .cmp-val-head{background:#dc2626;color:#fff}
+.cmptbl .cmp-val-flag,.cmp-vs-flag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:#f59e0b;color:#fff;-webkit-text-fill-color:#fff;font-weight:900;font-size:13px;line-height:1;vertical-align:middle}
+.cmp-vs-flag{width:22px;height:22px;font-size:15px;margin-left:auto}
+.cmp-vs.vfd .cmp-vs-h em{margin-left:auto}.cmp-vs.vfd .cmp-vs-flag{margin-left:0}
+.cmp-vs{position:relative}
+.cmp-vs-vf{position:absolute;right:10px;top:10px;padding:6px 14px;border:0;border-radius:999px;background:#fff;color:#b91c1c;-webkit-text-fill-color:#b91c1c;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .12s}
+.cmp-vs-vf.off{color:#166534;-webkit-text-fill-color:#166534;font-size:12px;padding:4px 10px}
+.cmp-vs:hover .cmp-vs-vf,.cmp-vs-vf:focus-visible{opacity:1;pointer-events:auto}
+@media(hover:none){.cmp-vs-vf{opacity:1;pointer-events:auto;position:static;display:inline-block;margin-bottom:6px}}
+.cmp-tip.cmp-tip-validation:not(.on){pointer-events:none}
 .cmptbl .cmp-val-line{margin-top:3px;font-weight:600;white-space:normal;font-size:11px}
 .cmptbl .cmp-val-line.warn{color:#a16207}.cmptbl .cmp-val-line.bad{color:#dc2626}
 .cmptbl td.cmp-fpl-match,.cmptbl td.cmp-fpl-match *{color:var(--green)!important;font-weight:800}

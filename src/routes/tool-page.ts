@@ -3389,7 +3389,8 @@ function nmPaintPinBar(n, place){`)
     .replace('</head>', '<style>#wrapCompare .cmptbl thead #cmpHead th:not(:first-child){background-image:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85))!important;background-repeat:no-repeat!important;background-position:left center!important;background-size:1px 62%!important}</style></head>')
     // V 8.04: khung thương hiệu đầu trang kiểu "Aero HUD" — tấm đa giác vát góc có mũi nhọn, viền kép vàng/trắng; tên đúng là Operation Management Center.
     // V 8.03: khối tên thương hiệu trên đầu trang thiết kế lại — cột logo | cột tên OMC, một dòng tác giả + liên hệ.
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.04')
+    // V 8.05: ô đỏ trong bảng Validation có nút Verify khi rê chuột; verify xong ô chuyển xanh kèm dấu "!", ô VALIDATION thành Good kèm "!".
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.05')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
