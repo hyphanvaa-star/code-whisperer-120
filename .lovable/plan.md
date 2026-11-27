@@ -1,4 +1,4 @@
-# Khung tên thương hiệu đầu trang — 4 bản nháp để chọn
+# Khung tên thương hiệu đầu trang — dựng 4 bản nháp thật để chọn
 
 Mục tiêu: hàng 2 (OPERATION MANAGEMENT CENTER) và hàng 3 (Design by Hy & Huy + 2 email) to, dễ đọc hơn; tổng thể hiện đại nhưng tự nhiên như bảng hiệu của một trung tâm điều hành thật, bỏ các chi tiết "làm màu" (chữ ánh kim, viền phát sáng, vạch thước, sọc chéo, chữ giãn quá rộng kiểu máy móc).
 
@@ -67,14 +67,17 @@ Cỡ chữ hiện tại: hàng 2 khoảng 11, hàng 3 khoảng 10–11.
 - Hàng 2: cỡ 15, trắng, đậm vừa.
 - Hàng 3: cỡ 13.5, chữ trắng trên nền xanh đêm, email in đậm hơn tên tác giả.
 
-## Các bước sau khi chọn
+## Các bước thực hiện
 
-1. Dựng lại khung tên theo bản được chọn, ở cả giao diện ngày và đêm.
-2. Kiểm tra ở màn hình rộng 1900 và 1366: chữ không tràn, không đè lên hàng bộ lọc.
-3. Tăng số phiên bản hiển thị (V 8.06) và cập nhật ghi nhớ về khung thương hiệu.
+1. Dựng thật cả 4 bản A–D thành 4 ảnh xem trước, vẽ đúng trên khung đầu trang của app (cùng logo, ảnh máy bay, hàng bộ lọc), ở màn hình rộng 1900. Giao diện đang dùng chưa bị thay đổi ở bước này.
+2. Gửi 4 ảnh vào chat để bạn so sánh và chọn một bản (hoặc ghép ý giữa các bản).
+3. Áp dụng bản được chọn lên app, cả giao diện ngày và đêm.
+4. Kiểm tra ở màn hình rộng 1900 và 1366: chữ không tràn, không đè lên hàng bộ lọc.
+5. Tăng số phiên bản hiển thị (V 8.06) và cập nhật ghi nhớ về khung thương hiệu.
 
 ## Chi tiết kỹ thuật
 
+- Bước 1 dựng 4 biến thể CSS trong một trang mẫu tạm ngoài app (lấy khung đầu trang thật từ `/tool-page`), chụp bằng trình duyệt và lưu ảnh vào Files; không commit biến thể nào vào app trước khi chọn.
 - Chỉ sửa khối `.ops-header-brand` / `.ops-hud` / `.ops-brand-*` trong `src/routes/tool-page.ts` (shim của trang tool); không đụng `src/tool/page.html`.
 - Ràng buộc bố cục hiện có: header cao 172px, hàng bộ lọc bắt đầu ở 58% chiều cao; phần chữ phải kết thúc phía trên mốc đó. Nếu cỡ chữ mới không đủ chỗ, giảm khoảng đệm trên và chiều cao logo trước khi giảm cỡ chữ.
 - Bản B và D đổi hình khối nên phải bỏ `clip-path` mũi nhọn và các lớp `ops-hud-l2/l3/fin`.
