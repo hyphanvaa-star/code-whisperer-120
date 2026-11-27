@@ -3487,7 +3487,8 @@ function nmPaintPinBar(n, place){`)
     .replace('</head>', () => KHB_BAR_V2 + '</head>')
     // V 8.09: 4 hàng nút tab công cụ (Nạp / PIB-WX / FliteBrief / Khác) thiết kế lại — bảng trắng phẳng, nút có biểu tượng nét (port/tool_rows_skin.ts).
     // V 8.10: nút phụ ở 4 hàng nút công cụ và hàng nút Flight Planning mỗi loại một màu thay cho xám đen; Xuất FPL.req xanh dương.
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.10')
+    // V 8.11 / PC 6.26: AviWeb CHG/DLA chế độ Hiện Chrome — người trực bấm Submit lần 1, Trợ lý PC tự bấm Submit lần 2 sau khi nhập đủ 2 địa chỉ nhận.
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.11')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

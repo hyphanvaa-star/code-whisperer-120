@@ -140,24 +140,27 @@ class OperatorSubmitAndVaadin(unittest.TestCase):
         sender=bridge.VerifiedAviWebSender([TARGET],manual_submit=True);sender._final_stage=True;sender.current_callsign='VJC874'
         driver=Mock(current_url=sender.PROCESSED);driver.find_elements.return_value=[Mock()]
         return sender,driver
-    def test_operator_mode_never_clicks_and_counts_operator_submit(self):
-        sender,driver=self.manual();button=Mock(text='Submit')
-        class StaleElementReferenceException(Exception): pass
-        button.is_enabled.side_effect=StaleElementReferenceException()
-        driver.execute_script.side_effect=[True,None,1]
-        with patch.object(sender,'_verify_bound'):
+    def test_operator_mode_presses_addressee_submit_itself(self):
+        # Người trực chỉ bấm Submit lần 1; sau khi đủ 2 địa chỉ nhận, trợ lý tự bấm Submit lần 2.
+        sender,driver=self.manual();button=Mock(text='Submit');driver.execute_script.return_value=True
+        with patch.object(sender,'_verify_bound') as verify,patch.object(sender,'_wait_operator_submit') as wait:
+            sender._safe_click(driver,button)
+        button.click.assert_called_once();wait.assert_not_called();verify.assert_called_once()
+    def test_operator_first_submit_is_never_clicked_by_code(self):
+        sender,driver=self.manual();sender._final_stage=False;button=Mock(text='Submit')
+        with patch.object(sender,'_verify_bound'),patch.object(sender,'_wait_operator_submit',return_value='operator Submit') as wait:
             self.assertEqual(sender._safe_click(driver,button),'operator Submit')
-        button.click.assert_not_called()
+        button.click.assert_not_called();wait.assert_called_once()
     def test_operator_closing_form_without_submit_is_not_sent(self):
-        sender,driver=self.manual();button=Mock(text='Submit')
+        sender,driver=self.manual();sender._final_stage=False;button=Mock(text='Submit')
         class StaleElementReferenceException(Exception): pass
         button.is_enabled.side_effect=StaleElementReferenceException()
-        driver.execute_script.side_effect=[True,None,0]
+        driver.execute_script.side_effect=[None,0]
         with patch.object(sender,'_verify_bound'):
             with self.assertRaises(AviWebSendError): sender._safe_click(driver,button)
         button.click.assert_not_called()
     def test_operator_timeout_is_not_sent(self):
-        sender,driver=self.manual();button=Mock(text='Submit');driver.execute_script.side_effect=lambda js,*a:'contains' in js
+        sender,driver=self.manual();sender._final_stage=False;button=Mock(text='Submit');driver.execute_script.side_effect=lambda js,*a:'contains' in js
         with patch.object(sender,'_verify_bound'),patch.object(bridge,'MANUAL_SUBMIT_WAIT_S',0):
             with self.assertRaises(AviWebSendError): sender._safe_click(driver,button)
         button.click.assert_not_called()

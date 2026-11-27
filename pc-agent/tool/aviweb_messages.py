@@ -247,9 +247,10 @@ class VerifiedAviWebSender(AviWebSender):
     """Verify the SAME row immediately before action/Submit; ambiguity blocks writes."""
     def __init__(self, expected, manual_submit=False, **kwargs):
         super().__init__(**kwargs)
-        # Operator mode: fill and verify everything, then the human clicks
-        # EVERY Submit (Delay step and final send) in the visible Chrome;
-        # code never clicks one.
+        # Operator mode: fill and verify the form, then the human clicks the
+        # FIRST Submit (Delay/Change page) in the visible Chrome. Once the two
+        # addressees are read back, code presses the popup's Submit itself
+        # (user choice, 6.26).
         self.manual_submit = bool(manual_submit)
         self._final_stage = False
         # Change keeps its addressee popup behind the page's own Submit.
@@ -482,8 +483,10 @@ class VerifiedAviWebSender(AviWebSender):
                 element = self._popup_submit(driver, windows[0], element)
             if self._emit_callback:
                 self._note(f'{self.current_callsign}: đã kiểm tra đúng DOF/chặng trước Submit')
+            if self.manual_submit and not self._final_stage:
+                return self._wait_operator_submit(driver, element, final=False)
             if self.manual_submit:
-                return self._wait_operator_submit(driver, element, final=self._final_stage)
+                self._note(f'{self.current_callsign}: đã nhập đủ địa chỉ nhận — tự bấm Submit lần 2', 'ok')
             # One click only: a native click that threw may already have submitted.
             element.click()
             return
