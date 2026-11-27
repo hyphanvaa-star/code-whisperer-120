@@ -3367,7 +3367,8 @@ function nmPaintPinBar(n, place){`)
     .replace(`+'<div class="ft-tpl-warn" style="color:#dc2626;font-weight:700;font-size:12px"></div>';`, () => `+'<div class="ft-tpl-warn" style="color:#dc2626;font-weight:700;font-size:12px"></div>'+'<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:2px"><span class="ft-tpl-jp" style="font-weight:700"></span><button type="button" class="btn small ft-tpl-re" data-i="'+i+'" style="margin-left:auto;white-space:nowrap">↻ Lấy lại từ JetPlan</button></div>';`)
     .replace('m.querySelector("#ftTplMsg").textContent="";m.classList.add("open");};', 'm.querySelector("#ftTplMsg").textContent="";m.classList.add("open");tplJpFill(m,picked);};')
     .replace('<div class="note">Mỗi chuyến một ô. Kèm DEFAULT ADDRESS;', '<div class="note">Mỗi chuyến một ô, địa chỉ tự lấy từ View ICAO JetPlan của đúng CFP (vẫn sửa được). Kèm DEFAULT ADDRESS;')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.00')
+    // V 8.01: popup điện văn AMHS hiện đúng số CFP và số tàu của chuyến (trước đây hiện "CFP ?").
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.01')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

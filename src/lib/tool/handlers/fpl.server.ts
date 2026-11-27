@@ -398,7 +398,7 @@ export const routes: Routes = {
     if (!got.length) return { error: missed.join("\n") || "Không lấy được OFP chuyến nào." };
     const need = atcChg.NEED_13.includes(kind) ? ["-13/"] : [];
     const rows: Raw[] = [];
-    for (const { ix, f, block } of got) {
+    for (const { ix, f, block, plan } of got) {
       const fields = atcChg.fields_from_fpl(block);
       if (!fields) { missed.push(`${f.callsign}: không đọc được FPL trong OFP`); continue; }
       const it = (items[ix] || {}) as Raw;
@@ -427,6 +427,7 @@ export const routes: Routes = {
       if (!avi && base) html = html.replace(base, `<span style="color:#d10000;font-weight:800;background:#ffe3e3" title="Không có giờ AviWeb">${base}</span>`);
       rows.push({
         id: f.id, callsign: fields.callsign || f.callsign, dep: fields.dep || f.dep_icao,
+        plan: plan || "", reg: f.reg || "",
         arr: fields.arr || f.dest_icao, original: block.trim(), converted,
         html, notes, avi_missing: !avi,
       });
