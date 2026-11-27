@@ -41,3 +41,21 @@ describe('operational flight identity', () => {
     expect(filterByWindow(rows, 6, 24, now).map(f => f.id)).toEqual([1, 2]);
   });
 });
+
+import { crewlistRowsForSector as rowsForSector } from '../operational_flight';
+describe('Crewlist row for a FliteBrief sector across the date line', () => {
+  // VJ879 RKSI-VVDN: 06:15 KST 28/11 = 21:15Z 27/11.
+  const std = new Date('2026-11-27T21:15:00Z');
+  it('finds the row dated by departure-local time when UTC is still the previous day', () => {
+    expect(rowsForSector([{ date: '28/11/2026' }], std, 540)).toHaveLength(1);
+  });
+  it('rejects rows of another day', () => {
+    expect(rowsForSector([{ date: '26/11/2026' }, { date: '29/11/2026' }], std, 540)).toHaveLength(0);
+  });
+  it('prefers the departure-local day when two consecutive days both exist', () => {
+    expect(rowsForSector([{ date: '27/11/2026' }, { date: '28/11/2026' }], std, 540)).toEqual([{ date: '28/11/2026' }]);
+  });
+  it('stays ambiguous without a known departure time zone', () => {
+    expect(rowsForSector([{ date: '27/11/2026' }, { date: '28/11/2026' }], std, null)).toHaveLength(2);
+  });
+});

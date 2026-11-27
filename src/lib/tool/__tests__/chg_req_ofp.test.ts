@@ -55,4 +55,9 @@ describe('Change REQ handler OFP-only alternates',()=>{
     expect(await run()).toHaveProperty('error');
     expect(mocks.pdf).not.toHaveBeenCalled();
   });
+  it('refuses a request dated another day than the sector',async()=>{
+    // 02:00Z 25/11 = 09:00 local 25/11: a 24/11 request is another day and must be refused.
+    expect(await run({...body,date:'24/11/2026'})).toHaveProperty('error');
+    expect(mocks.pdf).not.toHaveBeenCalled();
+  });
 });

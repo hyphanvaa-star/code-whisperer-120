@@ -20,16 +20,32 @@ export function parseOpsDate(date: unknown): { y?: number | undefined; m: number
   return check.getUTCMonth() + 1 === m && check.getUTCDate() === d ? { y, m, d } : null;
 }
 
-export function sameOpsDay(std: unknown, date: unknown): boolean {
+/** True when `date` is the calendar day of `std` at one of the given UTC offsets (minutes). */
+export function opsDayAt(std: unknown, date: unknown, offsetsMin: readonly number[]): boolean {
   const day = parseOpsDate(date);
   if (!day || !std) return false;
   const t = std instanceof Date ? std : new Date(String(std));
   if (!Number.isFinite(t.getTime())) return false;
-  return [0, 7].some(h => {
-    const local = new Date(t.getTime() + h * 3600_000);
+  return offsetsMin.some(min => {
+    const local = new Date(t.getTime() + min * 60_000);
     return (day.y === undefined || local.getUTCFullYear() === day.y)
       && local.getUTCMonth() + 1 === day.m && local.getUTCDate() === day.d;
   });
+}
+
+export function sameOpsDay(std: unknown, date: unknown): boolean {
+  return opsDayAt(std, date, [0, 420]);
+}
+
+/** Crewlist rows are dated by departure-airport local time while FliteBrief STD is UTC:
+ *  accept the UTC, Vietnam and departure-local day of the already identified sector, and
+ *  when that leaves several rows keep only the departure-local one. Never guesses. */
+export function crewlistRowsForSector<T extends { date?: unknown }>(rows: T[], std: unknown, depOffsetMin: number | null): T[] {
+  const offsets = depOffsetMin === null ? [0, 420] : [0, 420, depOffsetMin];
+  const hits = rows.filter(r => opsDayAt(std, r.date, offsets));
+  if (hits.length <= 1 || depOffsetMin === null) return hits;
+  const local = hits.filter(r => opsDayAt(std, r.date, [depOffsetMin]));
+  return local.length === 1 ? local : hits;
 }
 
 export interface OperationalSector {

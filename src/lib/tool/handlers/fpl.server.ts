@@ -18,7 +18,7 @@ import { rawOmniPay } from '../port/khb_payload';
 import { crewChangeMatches } from '../port/khb_crew_sync';
 import { jobId } from '../jobs';
 import { cutVerifiedEzfw, pickEzfwByFlight, pickEzfwSector, type EzfwSector } from '../port/khb_ezfw';
-import { parseOpsDate, sameOpsDay, selectOperationalFlight, validateOperationalAtc } from '../port/operational_flight';
+import { crewlistRowsForSector, opsDayAt, parseOpsDate, sameOpsDay, selectOperationalFlight, validateOperationalAtc } from '../port/operational_flight';
 import { readKhbWorkspace, saveKhbWorkspace } from '../khb-workspace.server';
 import { reqOfpAlternates } from '../port/req_ofp_alternates';
 export { parseOpsDate, sameOpsDay } from '../port/operational_flight';
@@ -572,13 +572,17 @@ export const routes: Routes = {
     if (!day || !dep || !arr) return { error: "Thiếu ngày/chặng chuyến — không soạn REQ." };
     const { loadFlights } = await import("../core/gantts.server");
     let sector;
-    try { sector = selectOperationalFlight(await loadFlights(3, true), { sector_id: sectorId, flt: body.flt, date: body.date, dep, arr }); }
+    try { sector = selectOperationalFlight(await loadFlights(3, true), { sector_id: sectorId, flt: body.flt, dep, arr }); }
     catch (e) { return { error: (e as Error).message }; }
+    // Crewlist ghi ngày theo giờ địa phương sân đi, FliteBrief theo UTC: chuyến rạng sáng lệch 1 ngày.
+    const depOff = ft._minutes(db.timezone(dep));
+    if (!opsDayAt(sector.std, body.date, depOff === null ? [0, 420] : [0, 420, depOff]))
+      return { error: "Không có chuyến đúng ngày/chặng trong khung −6/+24 giờ." };
     const { mnlIcao } = await import("../port/formmnl_plan");
     const apt = (v: unknown) => mnlIcao(up(v)) || up(v);
     const depK = apt(dep), arrK = apt(arr);
-    const cands = db.flights.filter((f) => dg(f.flt) === want && apt(f.dep) === depK && apt(f.arr) === arrK
-      && (() => { const p = parseOpsDate(f.date); return !!p && p.d === day.d && p.m === day.m && (day.y === undefined || p.y === day.y); })());
+    const cands = crewlistRowsForSector(
+      db.flights.filter((f) => dg(f.flt) === want && apt(f.dep) === depK && apt(f.arr) === arrK), sector.std, depOff);
     if (cands.length !== 1) return { error: cands.length ? "Crewlist có nhiều chuyến trùng — không chắc đúng chuyến." : "Crewlist mới không có chuyến VJ" + want + " " + dep + "-" + arr + " đúng ngày." };
     const flight = cands[0];
     if (!flight) return { error: "Không xác định được dòng Crewlist." };
