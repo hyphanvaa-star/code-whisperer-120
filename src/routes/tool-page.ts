@@ -454,7 +454,7 @@ const SHIM = `<script>
       var brand=document.createElement('div');
       brand.id='opsHeaderBrand'; brand.className='ops-header-brand';
       var _v=(document.getElementById('appVersion')||{}).textContent||'';
-      brand.innerHTML='<div class="ops-hud" aria-hidden="true"><i class="ops-hud-l3"></i><i class="ops-hud-l2"></i><i class="ops-hud-l1"></i><i class="ops-hud-fin"></i></div><div class="ops-brand-top"><div class="ops-vj-mark"><span class="ops-vj-logo" aria-label="Vietjet Air"></span></div><div class="ops-sohee"><div class="ops-brand-title"><strong>OMC</strong><span>Dispatcher Board</span>'+(_v?'<b class="ops-brand-ver" title="Phiên bản tool">'+_v+'</b>':'')+'</div><div class="ops-brand-sub">Operation Management Center</div></div></div><div class="ops-brand-meta"><span class="ops-brand-credit">Design by <em>Hy &amp; Huy</em></span><span class="ops-brand-contact" title="Liên hệ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><a href="mailto:hyphanthanh@vietjetair.com">hyphanthanh@vietjetair.com</a><i aria-hidden="true">·</i><a href="mailto:huydoan@vietjetair.com">huydoan@vietjetair.com</a></span></div>';
+      brand.innerHTML='<div class="ops-hud" aria-hidden="true"></div><div class="ops-brand-top"><div class="ops-vj-mark"><span class="ops-vj-logo" aria-label="Vietjet Air"></span></div><div class="ops-sohee"><div class="ops-brand-title"><strong>OMC</strong><span>Dispatcher Board</span>'+(_v?'<b class="ops-brand-ver" title="Phiên bản tool">'+_v+'</b>':'')+'</div><div class="ops-brand-sub">Operation Management Center</div></div></div><div class="ops-brand-meta"><span class="ops-brand-credit">Design by <em>Hy &amp; Huy</em></span><span class="ops-brand-contact" title="Liên hệ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><a href="mailto:hyphanthanh@vietjetair.com">hyphanthanh@vietjetair.com</a><i aria-hidden="true">·</i><a href="mailto:huydoan@vietjetair.com">huydoan@vietjetair.com</a></span></div>';
       var live=document.createElement('div');
       live.className='ops-header-live';
       live.innerHTML='<div class="ops-weather" title="Thời tiết hiện tại tại TP. Hồ Chí Minh"><span class="ops-weather-icon">☀</span><strong id="opsWeatherTemp">--°C</strong><span><b>HO CHI MINH</b><small id="opsWeatherText">Đang cập nhật…</small></span></div><div class="ops-clock-wrap"><span class="ops-clock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="ops-clock" title="Giờ địa phương TP. Hồ Chí Minh"><strong id="opsClockTime">--:--</strong><span id="opsClockDate">-- --- ----</span></div></div><div class="ops-account"><button type="button" class="ops-account-btn" id="opsAccountBtn" aria-haspopup="true" aria-expanded="false" title="Tài khoản đang đăng nhập"><span class="ops-avatar" id="opsAvatar">••</span><span class="ops-account-chevron" aria-hidden="true"></span></button></div>';
@@ -1437,38 +1437,25 @@ header#mdRoom .md-set,header#mdRoom .md-open{display:none !important}
 header#mdRoom .md-fit{display:block !important;position:static !important;width:100% !important;height:100% !important}
 header#mdRoom{background-image:var(--airport-clean) !important;background-size:85% auto !important;background-position:calc(50% + 113px) center !important;background-repeat:no-repeat !important;background-color:#eef3f8 !important}
 header#mdRoom::before{content:"";display:block !important;position:absolute;left:0;top:0;width:max(23%,546px);height:100%;z-index:10;background:linear-gradient(118deg,var(--x-red) 0 76%,var(--x-yel) 76% 80%,rgba(255,255,255,.92) 80% 84%,transparent 84%);pointer-events:none}
-/* Brand block (V 8.04, "Aero HUD"): one chamfered plate with a pointed nose and a gold/white double edge replaces the old flat diagonal.
-   Everything readable must end above the filter row (header 172px, filters start at 58%) and left of the nose (plate width - 124px). */
+/* Brand block (V 8.06, draft A "bảng hiệu hãng bay"): one flat red plate with a slanted right edge and a thin yellow stripe; no glow, ticks or metallic text.
+   Everything readable must end above the filter row (header 172px, filters start at 58%). */
 header#mdRoom::before{display:none !important}
-.ops-header-brand{display:block !important;position:absolute;left:0;top:0;width:max(26%,630px);height:100%;box-sizing:border-box;padding:14px 0 0 24px;z-index:16;color:#fff;pointer-events:none}
-.ops-hud{position:absolute;inset:0;z-index:-1;filter:drop-shadow(0 0 6px rgba(255,201,0,.5)) drop-shadow(8px 0 16px rgba(20,36,52,.3))}
-.ops-hud i{position:absolute;inset:0;clip-path:polygon(0 0,calc(100% - 124px) 0,calc(100% - 78px) 46px,calc(100% - 78px) 64px,calc(100% - 124px) 110px,calc(100% - 124px) 100%,0 100%)}
-.ops-hud .ops-hud-l3{transform:translateX(15px);background:rgba(255,255,255,.94)}
-.ops-hud .ops-hud-l2{transform:translateX(9px);background:linear-gradient(180deg,#FFE066,var(--x-yel) 45%,#F0A800)}
-.ops-hud .ops-hud-l1{background:
-  linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)) 0 0/100% 1px no-repeat,
-  repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 1px,transparent 1px 10px) 24px 0/calc(100% - 172px) 5px no-repeat,
-  repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 1px,transparent 1px 50px) 24px 0/calc(100% - 172px) 9px no-repeat,
-  repeating-linear-gradient(118deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px),
-  radial-gradient(120% 150% at 0 0,rgba(255,255,255,.2),transparent 56%),
-  linear-gradient(100deg,#C4122E 0%,var(--x-red) 46%,#A30D25 100%)}
-.ops-hud .ops-hud-fin{inset:auto;clip-path:none;right:2px;top:15px;width:62px;height:11px;transform:skewX(-44deg);background:repeating-linear-gradient(90deg,var(--x-red) 0 9px,transparent 9px 17px);mask-image:linear-gradient(90deg,#000 25%,transparent)}
+.ops-header-brand{display:block !important;position:absolute;left:0;top:0;width:max(26%,660px);height:100%;box-sizing:border-box;padding:12px 0 0 24px;z-index:16;color:#fff;pointer-events:none}
+.ops-hud{position:absolute;inset:0;z-index:-1;background:var(--x-yel);clip-path:polygon(0 0,100% 0,calc(100% - 64px) 100%,0 100%)}
+.ops-hud::before{content:"";position:absolute;inset:0;background:var(--x-red);clip-path:polygon(0 0,calc(100% - 7px) 0,calc(100% - 71px) 100%,0 100%)}
 .ops-brand-top{display:flex;align-items:center;gap:15px;white-space:nowrap}
-.ops-vj-mark{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-right:17px}
-.ops-vj-mark::before{content:"";position:absolute;right:0;top:-5px;bottom:-5px;width:2px;background:linear-gradient(180deg,var(--x-yel),#fff);transform:skewX(-16deg)}
+.ops-vj-mark{position:relative;display:flex;align-items:center;padding-right:17px}
+.ops-vj-mark::before{content:"";position:absolute;right:0;top:-5px;bottom:-5px;width:1px;background:rgba(255,255,255,.45)}
 .ops-vj-mark .ops-vj-logo{display:block;width:100px;height:29px;background:var(--vj-logo) center/contain no-repeat;filter:brightness(0) invert(1)}
-.ops-vj-mark::after{content:"";width:30px;height:3px;background:var(--x-yel);transform:skewX(-30deg)}
-.ops-sohee{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
-.ops-brand-title{display:flex;align-items:center;gap:9px}
-.ops-brand-title strong{font:900 32px/1 var(--x-sans);letter-spacing:.05em;background:linear-gradient(180deg,#fff 35%,#FFE28A);-webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent !important;filter:drop-shadow(0 2px 0 rgba(90,0,16,.6))}
-.ops-brand-title span{padding:5px 11px 5px 10px;background:var(--x-yel);color:#6B0015;-webkit-text-fill-color:#6B0015;font:800 11.5px/1 var(--x-sans);letter-spacing:.15em;text-transform:uppercase;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
-.ops-brand-ver{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:rgba(40,0,8,.5);color:#fff;font:700 10.5px/1 var(--x-mono);letter-spacing:.04em;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-.ops-brand-ver::before{content:"";width:6px;height:6px;border-radius:50%;background:#4ADE80;box-shadow:0 0 6px #4ADE80}
-.ops-brand-sub{display:flex;align-items:center;gap:8px;color:#fff;font:700 11px/1 var(--x-mono);letter-spacing:.22em;text-transform:uppercase}
-.ops-brand-sub::before{content:"";width:24px;height:7px;transform:skewX(-30deg);background:repeating-linear-gradient(90deg,var(--x-yel) 0 5px,transparent 5px 8px)}
-.ops-brand-meta{display:flex;align-items:center;gap:10px;width:max-content;height:24px;margin-top:9px;padding:0 14px 0 10px;border-left:3px solid var(--x-yel);background:rgba(50,0,10,.42);clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);color:rgba(255,255,255,.82);font:500 11px/1 var(--x-sans);letter-spacing:.02em;white-space:nowrap}
-.ops-brand-credit{padding-right:10px;border-right:1px solid rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;font-size:10px}
-.ops-brand-credit em{font-style:normal;font-weight:800;color:var(--x-yel)}
+.ops-sohee{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.ops-brand-title{display:flex;align-items:center;gap:12px}
+.ops-brand-title strong{font:900 30px/1 var(--x-sans);letter-spacing:.03em;color:#fff}
+.ops-brand-title span{color:#fff;font:600 18px/1 var(--x-sans);letter-spacing:.01em}
+.ops-brand-ver{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:4px;background:rgba(40,0,8,.5);color:#fff;font:700 11.5px/1 var(--x-mono);letter-spacing:.04em}
+.ops-brand-ver::before{content:"";width:6px;height:6px;border-radius:50%;background:#4ADE80}
+.ops-brand-sub{color:#fff;font:600 15px/1 var(--x-sans);letter-spacing:.03em}
+.ops-brand-meta{display:flex;align-items:center;gap:16px;width:max-content;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.38);color:#fff;font:500 13.5px/1 var(--x-sans);white-space:nowrap}
+.ops-brand-credit em{font-style:normal;font-weight:700;color:var(--x-yel)}
 .ops-brand-contact{display:inline-flex;align-items:center;gap:6px;pointer-events:auto}
 .ops-brand-contact svg{flex:none;width:13px;height:13px;color:var(--x-yel)}
 .ops-brand-contact i{font-style:normal;opacity:.6}
@@ -3390,7 +3377,8 @@ function nmPaintPinBar(n, place){`)
     // V 8.04: khung thương hiệu đầu trang kiểu "Aero HUD" — tấm đa giác vát góc có mũi nhọn, viền kép vàng/trắng; tên đúng là Operation Management Center.
     // V 8.03: khối tên thương hiệu trên đầu trang thiết kế lại — cột logo | cột tên OMC, một dòng tác giả + liên hệ.
     // V 8.05: ô đỏ trong bảng Validation có nút Verify khi rê chuột; verify xong ô chuyển xanh kèm dấu "!", ô VALIDATION thành Good kèm "!".
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.05')
+    // V 8.06: khung tên đầu trang theo bản nháp A — tấm đỏ phẳng, sọc vàng mảnh, hàng 2/3 chữ to hơn.
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.06')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
