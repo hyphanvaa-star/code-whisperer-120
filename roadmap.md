@@ -364,3 +364,4 @@
 - [x] V 7.95: đóng RWY nhận theo nhiều cách viết (TEMPO CLSD, NOT AVBL, CLOSURE OF RWY, RWY11 CLOSED…); lịch D) đọc ON/AND/&, tên ngày-tháng đầy đủ, giờ viết trước ngày; từ có thể đổi nghĩa vẫn vào manual check. Chưa publish.
 - [x] V 7.96 / PC 6.24: CHG AviWeb nhận diện chuyến trên form Change từ các ô nhập và DOF, kiểm tra trước khi nhập; lỗi ghi rõ form đang hiện gì.
 - [x] V 7.97 / PC 6.25: CHG AviWeb theo ảnh thật — đọc callsign trên khung cam (không nhầm nhãn SSR Code), Submit form Change (bước 1) rồi mới nhập địa chỉ trong popup và Submit bước 2; chế độ tự bấm dừng ở cả hai nút. Chưa gửi thử AviWeb thật, chưa publish.
+- [x] V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc (gõ chữ / tick giá trị, nhiều cột cùng lúc, nút Bỏ lọc); bộ lọc giữ khi bảng tự làm mới. Chưa publish.

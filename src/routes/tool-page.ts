@@ -46,6 +46,7 @@ import { patchCmpLimitAutoPage } from '@/lib/tool/port/cmp_limit_auto';
 import { patchBriefingAttentionPage } from '@/lib/tool/port/briefing_attention';
 import { patchTabLauncherPage } from '@/lib/tool/port/tab_launcher';
 import { patchCrewlistTabKeepPage } from '@/lib/tool/port/crewlist_tab_keep';
+import { patchCmpColFilterPage } from '@/lib/tool/port/cmp_col_filter';
 import { patchKhbAirportHoverPage } from '@/lib/tool/port/khb_airport_hover';
 import { patchKhbAirportWxPage } from '@/lib/tool/port/khb_airport_wx';
 import { patchCmpCrewHoverPage } from '@/lib/tool/port/cmp_crew_hover';
@@ -3359,7 +3360,8 @@ function nmPaintPinBar(n, place){`)
     // REQ change actions keep only the old sector OFP's alternates; KHB exports are unchanged.
     .replace('Payload, Extra (phút), DSP giữ theo OFP cũ trên FliteBrief', 'Payload, Extra (phút), DSP, ALT1/ALT2/TALT giữ theo OFP cũ trên FliteBrief')
     .replace('+ \'<pre style="margin:0;padding:16px 20px;overflow:auto;flex:1;background:#0f172a;color:#e2e8f0;font:13px/1.55 Consolas,monospace;white-space:pre">\'+esc(d.text)', '+ \'<div data-req-alternates style="padding:0 20px 14px;font:700 14px/1.5 sans-serif">ALT (OFP cũ): \'+esc([d.alt1,d.alt2].filter(Boolean).join(" / ") || "Không có")+\' · TALT (OFP cũ): \'+esc(d.talt || "Không có")+\'</div>\'\n    + \'<pre style="margin:0;padding:16px 20px;overflow:auto;flex:1;background:#0f172a;color:#e2e8f0;font:13px/1.55 Consolas,monospace;white-space:pre">\'+esc(d.text)')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 7.97')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 7.98')
+    // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
     // V 7.95: nhận diện đóng RWY theo nhiều cách viết (TEMPO CLSD, NOT AVBL, CLOSURE OF RWY…) và đọc lịch D) linh hoạt (ON/AND/tên ngày tháng đầy đủ/giờ trước ngày)
@@ -3793,6 +3795,7 @@ function paintExtra(td, f){`)
   cached = patchBriefingAttentionPage(cached);
   cached = patchTabLauncherPage(cached);
   cached = patchCrewlistTabKeepPage(cached);
+  cached = patchCmpColFilterPage(cached);
   return cached;
 }
 
