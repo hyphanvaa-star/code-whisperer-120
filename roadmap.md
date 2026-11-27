@@ -1,5 +1,7 @@
 # Roadmap — Dispatch Board web app
 
+- [x] V 8.00: EXPORT TPL ATC tự điền địa chỉ từ ADDRESSEE(S) View ICAO JetPlan của đúng CFP (callsign/chặng/DOF phải khớp), ô gõ tay không bị ghi đè, có nút Lấy lại. Thử thật VJ423 CFP 7490 ra 7 địa chỉ.
+- [ ] V 8.00: xác nhận trên bảng KHB thật của JACK với nhiều chuyến (chưa thử qua phiên đăng nhập thật).
 - [x] V 7.94: bảng DLA/CHG AviWeb có màu theo loại điện (đầu bảng, nhãn loại, khung điện văn, trạng thái); bỏ bước "Xem lại", một nút Submit gửi thẳng.
 - [x] V 7.93: hàng nút dưới bảng DLA/CHG AviWeb thiết kế lại — bỏ Copy và Xuất TXT, công tắc "Hiện Chrome", nút Đóng, "Cập nhật kết quả" chỉ hiện khi đã giao lệnh, nút gửi nổi bật.
 - [x] V 7.92: bảng "Tất cả" (Điện văn, Đổi crew/tàu, Xuất REQ, Đổi briefing, Verify) có nút Dừng khi đang chạy: chuyến đang chạy làm xong, các chuyến sau không chạy, Đóng/✕ mở lại ngay. Chưa publish.

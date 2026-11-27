@@ -7,6 +7,7 @@ import notamGeometryFixes from '@/tool/notam-geometry.js?raw';
 import checklistScript from '@/tool/checklist.js?raw';
 import checklistEdtoAsset from '@/assets/checklist-edto.asset.json';
 import formMnlScript from '@/tool/formmnl.js?raw';
+import tplJetplanScript from '@/tool/tpl-jetplan.js?raw';
 import formMnlAsset from '@/assets/form-mnl.asset.json';
 import mnlSigAsset from '@/assets/mnl-signature.asset.json';
 import aftnAddresses from '@/tool/aftn-addresses.txt?raw';
@@ -3361,7 +3362,12 @@ function nmPaintPinBar(n, place){`)
     // REQ change actions keep only the old sector OFP's alternates; KHB exports are unchanged.
     .replace('Payload, Extra (phút), DSP giữ theo OFP cũ trên FliteBrief', 'Payload, Extra (phút), DSP, ALT1/ALT2/TALT giữ theo OFP cũ trên FliteBrief')
     .replace('+ \'<pre style="margin:0;padding:16px 20px;overflow:auto;flex:1;background:#0f172a;color:#e2e8f0;font:13px/1.55 Consolas,monospace;white-space:pre">\'+esc(d.text)', '+ \'<div data-req-alternates style="padding:0 20px 14px;font:700 14px/1.5 sans-serif">ALT (OFP cũ): \'+esc([d.alt1,d.alt2].filter(Boolean).join(" / ") || "Không có")+\' · TALT (OFP cũ): \'+esc(d.talt || "Không có")+\'</div>\'\n    + \'<pre style="margin:0;padding:16px 20px;overflow:auto;flex:1;background:#0f172a;color:#e2e8f0;font:13px/1.55 Consolas,monospace;white-space:pre">\'+esc(d.text)')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 7.99')
+    // V 8.00: EXPORT TPL ATC tự điền địa chỉ từ ADDRESSEE(S) trên View ICAO JetPlan của đúng CFP chuyến; ô đã gõ tay không bị ghi đè.
+    .replace('function khbTplInit(){', () => tplJetplanScript + '\nfunction khbTplInit(){')
+    .replace(`+'<div class="ft-tpl-warn" style="color:#dc2626;font-weight:700;font-size:12px"></div>';`, () => `+'<div class="ft-tpl-warn" style="color:#dc2626;font-weight:700;font-size:12px"></div>'+'<div style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:2px"><span class="ft-tpl-jp" style="font-weight:700"></span><button type="button" class="btn small ft-tpl-re" data-i="'+i+'" style="margin-left:auto;white-space:nowrap">↻ Lấy lại từ JetPlan</button></div>';`)
+    .replace('m.querySelector("#ftTplMsg").textContent="";m.classList.add("open");};', 'm.querySelector("#ftTplMsg").textContent="";m.classList.add("open");tplJpFill(m,picked);};')
+    .replace('<div class="note">Mỗi chuyến một ô. Kèm DEFAULT ADDRESS;', '<div class="note">Mỗi chuyến một ô, địa chỉ tự lấy từ View ICAO JetPlan của đúng CFP (vẫn sửa được). Kèm DEFAULT ADDRESS;')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.00')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
