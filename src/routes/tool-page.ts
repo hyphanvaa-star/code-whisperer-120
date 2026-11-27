@@ -2217,6 +2217,102 @@ const TOOL_HEADER_SKIN = `<style id="tool-header-skin">
 #wrapTool #tlExportBrief{min-width:150px}
 </style>`;
 
+/* V 8.08 — hàng nút tab Flight Planning: một dải trắng phẳng, nút cùng cỡ có biểu tượng, nhóm cách nhau bằng vạch mảnh,
+   trạng thái lưu thành nhãn nhỏ có chấm màu. Chỉ đổi hình thức; id/onclick của nút giữ nguyên. */
+function khbBarIcon(id: string, d: string): string {
+  const svg = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='" + d + "'/%3E%3C/svg%3E";
+  return `#wrapFplText > .toolbar2 #${id}::before{content:"";flex:none;width:14px;height:14px;background:currentColor;mask:url("data:image/svg+xml,${svg}") center/contain no-repeat}\n`;
+}
+const KHB_BAR_RED = '#ftExtraFill,#ftPldRound,#ftAtcConvBtn,#ftCkSaveBtn,#ftMnlBtn,#ftOfpRulesBtn,#ftMsgBtn';
+const KHB_BAR_V2 = `<style id="khb-bar-v2">
+#wrapFplText:not(#_) > .toolbar2{gap:10px 0!important;padding:10px 14px 12px!important;background:#fff!important;
+  border-bottom:1px solid #e5e9f0!important;box-shadow:0 8px 16px -14px rgba(15,23,42,.3)!important}
+#wrapFplText:not(#_) > .toolbar2 > .ft-tool-group{gap:6px!important;padding:0 12px 0 0!important;margin-right:12px;border:0!important;
+  border-right:1px solid #e2e8f0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#wrapFplText:not(#_) > .toolbar2 > .ft-tool-group:not(:has(.btn)),
+#wrapFplText:not(#_) > .toolbar2 > .ft-tool-group[data-empty]{display:none!important}
+#wrapFplText:not(#_) > .toolbar2 > .ft-tool-group[data-last]{border-right:0!important;margin-right:0;padding-right:0!important}
+#wrapFplText:not(#_) > .toolbar2 .ft-tool-group .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:34px!important;padding:0 13px!important;border-radius:9px!important;border:1px solid transparent!important;
+  font-size:12.5px!important;font-weight:700!important;line-height:1!important;letter-spacing:.01em;
+  transition:background-color .12s,border-color .12s,box-shadow .12s,transform .06s}
+#wrapFplText:not(#_) > .toolbar2 .ft-tool-group .btn:active:not(:disabled){transform:translateY(1px)}
+#wrapFplText:not(#_) > .toolbar2 .ft-tool-group .btn:focus-visible{outline:2px solid #0f172a;outline-offset:2px}
+/* Nút phụ: nền trắng, viền xám, chữ đậm */
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 .ft-tool-group .btn:not(:is(${KHB_BAR_RED},#ftExport,#ftClearBtn)){
+  background:#fff!important;background-image:none!important;border-color:#d5dbe5!important;color:#1e293b!important;
+  -webkit-text-fill-color:#1e293b!important;box-shadow:0 1px 1px rgba(15,23,42,.04)!important}
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 .ft-tool-group .btn:not(:is(${KHB_BAR_RED},#ftExport,#ftClearBtn)):hover:not(:disabled){
+  background:#f1f5f9!important;border-color:#94a3b8!important}
+/* Nút đỏ: giữ màu thương hiệu, bỏ viền riêng */
+:is(${KHB_BAR_RED}):not(#_):not(#_):not(#_){box-shadow:0 1px 2px rgba(176,16,40,.35)!important}
+/* Xuất FPL.req: hành động chính của tab */
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftExport{background:#0f172a!important;background-image:none!important;border-color:#0f172a!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;padding:0 16px!important;box-shadow:0 2px 6px rgba(15,23,42,.28)!important}
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftExport:hover:not(:disabled){background:#1e293b!important;border-color:#1e293b!important}
+/* Clear data: thao tác xoá, để nhẹ */
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftClearBtn{background:transparent!important;background-image:none!important;border-color:transparent!important;
+  color:#b91c1c!important;-webkit-text-fill-color:#b91c1c!important;box-shadow:none!important}
+#wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftClearBtn:hover:not(:disabled){background:#fef2f2!important;border-color:#fecaca!important}
+#wrapFplText:not(#_) #ftPldRound{min-width:0}
+${[['ftExtraFill','M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'],['ftTplBtn','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M16 13H8 M16 17H8'],['ftPldRound','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],['ftClearBtn','M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],['ftExport','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13'],['ftEzfwBtn','M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6'],['ftAtcConvBtn','M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3'],['ftCkSaveBtn','M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],['ftMnlBtn','M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'],['ftMsgBtn','M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z']].map(([id, d]) => khbBarIcon(id as string, d as string)).join("")}
+/* Trạng thái */
+#wrapFplText:not(#_) > .toolbar2 > .spacer{display:none!important}
+#wrapFplText:not(#_) #ftStat{order:7;flex:1 1 0!important;width:auto!important;min-width:0;margin:0 10px 0 4px;text-align:right;
+  font-size:12px;font-weight:600;color:#64748b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#wrapFplText:not(#_) #ftKeepStatus{order:8;flex:none;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;margin-right:8px;
+  border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:11.5px;font-weight:700;color:#475569;white-space:nowrap}
+#wrapFplText:not(#_) #ftKeepStatus:empty{display:none}
+#wrapFplText:not(#_) #ftKeepStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}
+#wrapFplText:not(#_) #ftKeepStatus[data-state="ok"]{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+#wrapFplText:not(#_) #ftKeepStatus[data-state="ok"]::before{background:#16a34a}
+#wrapFplText:not(#_) #ftKeepStatus[data-state="warn"]{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+#wrapFplText:not(#_) #ftKeepStatus[data-state="warn"]::before{background:#dc2626}
+#wrapFplText:not(#_) #ftCrewUse{order:9;height:28px;box-sizing:border-box;max-width:440px}
+/* Hàng Dispatcher / EFB / DSP License */
+#wrapFplText:not(#_) > .toolbar2 > label.ftdsp,#wrapFplText:not(#_) > .toolbar2 > .ftdsp{height:36px;margin-right:8px;border-radius:9px!important;
+  border-color:#d5dbe5!important;background:#f8fafc!important;font-size:10.5px;letter-spacing:.08em;color:#64748b;transition:border-color .12s,box-shadow .12s}
+#wrapFplText:not(#_) > .toolbar2 .ftdsp:focus-within{background:#fff!important;border-color:#0f172a!important;box-shadow:0 0 0 3px rgba(15,23,42,.08)}
+/* Giao diện đêm */
+html.night #wrapFplText:not(#_) > .toolbar2{background:#151922!important;border-bottom-color:#2a3140!important}
+html.night #wrapFplText:not(#_) > .toolbar2 > .ft-tool-group{border-right-color:#2f3747!important}
+html.night #wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 .ft-tool-group .btn:not(:is(${KHB_BAR_RED},#ftExport,#ftClearBtn)){
+  background:#1e2430!important;border-color:#3a4050!important;color:#e2e8f0!important;-webkit-text-fill-color:#e2e8f0!important}
+html.night #wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 .ft-tool-group .btn:not(:is(${KHB_BAR_RED},#ftExport,#ftClearBtn)):hover:not(:disabled){
+  background:#2a3344!important;border-color:#64748b!important}
+html.night #wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftExport{background:#e2e8f0!important;border-color:#e2e8f0!important;color:#0f172a!important;-webkit-text-fill-color:#0f172a!important}
+html.night #wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftClearBtn{color:#fca5a5!important;-webkit-text-fill-color:#fca5a5!important}
+html.night #wrapFplText:not(#_):not(#_):not(#_) > .toolbar2 #ftClearBtn:hover:not(:disabled){background:#3b1418!important;border-color:#7f1d1d!important}
+html.night #wrapFplText:not(#_) #ftStat{color:#94a3b8}
+html.night #wrapFplText:not(#_) #ftKeepStatus{background:#1e2430;border-color:#3a4050;color:#cbd5e1}
+html.night #wrapFplText:not(#_) #ftKeepStatus[data-state="ok"]{background:#12261a;border-color:#1f5a34;color:#86efac}
+html.night #wrapFplText:not(#_) #ftKeepStatus[data-state="warn"]{background:#3b1418;border-color:#7f1d1d;color:#fca5a5}
+html.night #wrapFplText:not(#_) > .toolbar2 > .ftdsp{background:#1e2430!important;border-color:#3a4050!important;color:#94a3b8}
+</style>
+<script id="khb-bar-v2-js">
+/* Đánh dấu nhóm rỗng / nhóm cuối để vạch ngăn không thừa; nút được thêm muộn (FORM MNL, EZFW, TPL) nên theo dõi thay đổi. */
+(function(){
+  function mark(){
+    var bar = document.querySelector("#wrapFplText > .toolbar2"); if(!bar) return;
+    var groups = [].slice.call(bar.querySelectorAll(":scope > .ft-tool-group")), last = null;
+    groups.forEach(function(g){
+      var shown = [].some.call(g.querySelectorAll(".btn"), function(b){ return getComputedStyle(b).display !== "none"; });
+      if(shown){ g.removeAttribute("data-empty"); last = g; } else g.setAttribute("data-empty", "");
+      g.removeAttribute("data-last");
+    });
+    if(last) last.setAttribute("data-last", "");
+    var st = document.getElementById("ftStat"); if(st) st.title = st.textContent || "";
+  }
+  function start(){
+    var bar = document.querySelector("#wrapFplText > .toolbar2"); if(!bar) return;
+    var t = 0; mark();
+    new MutationObserver(function(){ clearTimeout(t); t = setTimeout(mark, 50); }).observe(bar, {childList:true, subtree:true});
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  window.addEventListener("load", mark);
+})();
+</script>`;
+
 const KHB_HEADER_SKIN = `<style id="khb-header-skin">
 #wrapFplText #ftAtcBtn{display:none!important}
 #wrapFplText #ftCountLine{display:flex;align-items:center;gap:8px;margin:0!important;padding:8px 14px 0;
@@ -3381,7 +3477,9 @@ function nmPaintPinBar(n, place){`)
     // V 8.05: ô đỏ trong bảng Validation có nút Verify khi rê chuột; verify xong ô chuyển xanh kèm dấu "!", ô VALIDATION thành Good kèm "!".
     // V 8.06: khung tên đầu trang theo bản nháp A — tấm đỏ phẳng, sọc vàng mảnh, hàng 2/3 chữ to hơn.
     // V 8.07: sửa tay ô NGÀY ở Flight Planning (delay qua nửa đêm) thì TAF sân bay tự đối chiếu lại theo ngày mới.
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.07')
+    // V 8.08: gỡ thông báo "Có bản mới ở tab/máy khác" (tab đang sửa tự lưu tiếp); hàng nút Flight Planning thiết kế lại.
+    .replace('</head>', () => KHB_BAR_V2 + '</head>')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.08')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

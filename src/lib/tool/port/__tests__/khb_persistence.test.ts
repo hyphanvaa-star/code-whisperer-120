@@ -73,10 +73,10 @@ describe('KHB reopen and safe cloud persistence',()=>{
     expect(s.saved.state?.['rows']).toEqual([]);
     const reopened=screen(s.saved);await reopened.api.restore();expect(reopened.api.snapshot()['rows']).toEqual([]);
   });
-  it('a stale tab never overwrites a newer cloud draft',async()=>{
+  it('a tab that is behind saves its own edits without a conflict prompt',async()=>{
     const s=screen({state:draft,revision:2});await s.api.restore();s.saved.revision=3;s.saved.state={rows:[{id:850}],edit:{850:{pay:'22950'}},blank:{}};
-    s.api.edit(draft);s.api.clear();await s.api.save();
-    expect(s.api.conflict()).toBe(true);expect(s.saved.state['rows']).toEqual([{id:850}]);
+    const mine={...draft,edit:{849:{pay:'22000',pldManual:true}}};s.api.edit(mine);await s.api.save();await s.api.save();
+    expect(s.api.conflict()).toBe(false);expect(s.saved.state).toMatchObject(mine);expect(s.saved.revision).toBe(4);expect(s.api.dirty()).toBe(false);
   });
   it('never sends the previous account draft after the identity changes',async()=>{
     const s=screen({state:draft,revision:1});await s.api.restore();s.setUid('another-user');s.api.edit(draft);await s.api.save();

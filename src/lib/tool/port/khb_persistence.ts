@@ -26,24 +26,15 @@ function ftKeepSnapshot(){
     dsp:$("#ftDspBox").value || "", efb:($("#fEfb") || {}).value || "", pld:!!ftPldOn,
     extra:($("#ftExtra") || {}).value || "", seq:($("#ftSeq") || {}).value || ""});
 }
-function ftKeepStatus(text, conflict){
+function ftKeepStatus(text){
   let el = document.getElementById("ftKeepStatus");
   if(!el){
     const host = document.getElementById("ftStat"); if(!host) return;
     el = document.createElement("span"); el.id = "ftKeepStatus"; el.className = "status"; el.setAttribute("role","status");
     host.insertAdjacentElement("afterend", el);
   }
-  el.textContent = text;
-  if(conflict){
-    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn small"; btn.textContent = "↻ Tải bản mới";
-    btn.onclick = function(){
-      if(!confirm("Bảng đã được lưu ở tab hoặc máy khác. Bỏ chỉnh sửa chưa đồng bộ ở tab này và tải bản mới?")) return;
-      if(ftKeepUid() !== ftKeepOwner) return;
-      try{ localStorage.removeItem(ftKeepKey()); }catch(e){}
-      location.reload();
-    };
-    el.appendChild(btn);
-  }
+  el.textContent = text.replace(/^✓\\s*/, "");
+  el.dataset.state = text.charAt(0) === "✓" ? "ok" : /Chưa/.test(text) ? "warn" : "busy";
 }
 function ftKeepApply(state){
   ftRows = state.rows;
@@ -77,7 +68,7 @@ function ftKeepSave(){
   const state = ftKeepLocal();
   if(!state || !ftKeepDirty || !ftKeepCloudReady || ftKeepConflict || ftKeepPending) return ftKeepPending || Promise.resolve();
   const uid = ftKeepOwner, digest = JSON.stringify(state), revision = ftKeepRevision;
-  ftKeepStatus("Đang lưu KHB…");
+  ftKeepStatus("Đang lưu…");
   const pending = (async function(){
     try{
       const response = await fetch("/api/fpltext/workspace", {method:"POST", cache:"no-store", keepalive:JSON.stringify(state).length < 50000,
@@ -89,16 +80,17 @@ function ftKeepSave(){
         const latest = ftKeepNormalize(result.state);
         if(latest && JSON.stringify(latest) === digest){
           ftKeepRevision = result.revision; ftKeepDirty = JSON.stringify(ftKeepSnapshot()) !== digest;
-          ftKeepLast = JSON.stringify(ftKeepSnapshot()); ftKeepLocal(); ftKeepStatus("✓ KHB đã lưu theo tài khoản"); return;
+          ftKeepLast = JSON.stringify(ftKeepSnapshot()); ftKeepLocal(); ftKeepStatus("✓ Đã lưu"); return;
         }
-        ftKeepConflict = true; ftKeepStatus("Có bản mới ở tab/máy khác; bản đang sửa vẫn giữ trên máy. ", true); return;
+        /* Tab này đang chậm hơn bản trên tài khoản: nhận số bản mới rồi lưu tiếp bản đang sửa, không hỏi lại. */
+        ftKeepRevision = result.revision; ftKeepStatus("Đang lưu…"); return;
       }
       if(!result.ok || !Number.isSafeInteger(result.revision)) throw new Error("save");
       ftKeepRevision = result.revision;
       ftKeepDirty = JSON.stringify(ftKeepSnapshot()) !== digest;
       ftKeepLast = JSON.stringify(ftKeepSnapshot());
       ftKeepLocal();
-      ftKeepStatus(ftKeepDirty ? "Đang chờ lưu chỉnh sửa mới…" : "✓ KHB đã lưu theo tài khoản");
+      ftKeepStatus(ftKeepDirty ? "Đang chờ lưu chỉnh sửa mới…" : "✓ Đã lưu");
     }catch(e){ if(ftKeepUid() === uid) ftKeepStatus("Chưa đồng bộ KHB; giữ bản trên máy, sẽ thử lại."); }
     finally{ if(ftKeepPending === pending) ftKeepPending = null; }
   })();
@@ -147,13 +139,10 @@ function ftKeepRestore(){
       const changed = ftKeepTouched || ftKeepDirty || before !== JSON.stringify(ftKeepSnapshot());
       if(changed && cloud && JSON.stringify(cloud) === JSON.stringify(ftKeepSnapshot())){
         ftKeepLast = JSON.stringify(ftKeepSnapshot()); ftKeepDirty = false;
-        ftKeepStatus("✓ KHB đã khôi phục theo tài khoản");
-      }else if(changed && ftKeepRevision !== result.revision && result.revision !== 0){
-        ftKeepConflict = true;
-        ftKeepStatus("Có bản mới ở tab/máy khác; bản đang sửa vẫn giữ trên máy. ", true);
+        ftKeepStatus("✓ Đã khôi phục");
       }else if(cloud && !changed){
         ftKeepApply(cloud); ftKeepLast = JSON.stringify(ftKeepSnapshot()); ftKeepDirty = false;
-        ftKeepStatus("✓ KHB đã khôi phục theo tài khoản");
+        ftKeepStatus("✓ Đã khôi phục");
       }else{
         ftKeepDirty = changed || !!(ftKeepSnapshot().rows.some(Boolean) || Object.keys(ftKeepSnapshot().blank).length);
         ftKeepStatus(ftKeepDirty ? "KHB đang chờ đồng bộ…" : "KHB lưu theo tài khoản");
