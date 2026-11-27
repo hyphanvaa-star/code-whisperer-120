@@ -12,6 +12,7 @@ import pcrSeed from "../data/pcr_limits.json";
 import * as excelMod from "./excel.server";
 import WORLD_TZ from "../data/world_tz.json";
 import { resolveCrewFlight } from '../port/fpl_flight_identity';
+import { withPlanDate } from '../port/plan_date';
 import { exportPayloadItems } from '../port/fpl_payload';
 import { rawOmniPay } from '../port/khb_payload';
 import { crewChangeMatches } from '../port/khb_crew_sync';
@@ -259,7 +260,9 @@ export const routes: Routes = {
         continue;
       }
       const alts = [spec.talt, spec.alt1, spec.alt2];
-      const [minutes, why, places] = ft.extra_from_taf(db, flight, tafs as any, alts as any, wxCfg);
+      // Dispatcher-edited Planning date only shifts the weather time, never the Crewlist match.
+      const wxFlight = withPlanDate(flight, (spec as ft.Raw)['plan_date']);
+      const [minutes, why, places] = ft.extra_from_taf(db, wxFlight, tafs as any, alts as any, wxCfg);
       if (minutes === "") {
         missed += 1;
         missedList.push(`${label(flight)}: ${why || "không có TAF"}`);

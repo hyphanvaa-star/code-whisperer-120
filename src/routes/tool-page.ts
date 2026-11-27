@@ -2587,7 +2587,9 @@ function ftRender(){
   setTimeout(ftCountLine, 0);`)
     // Crewlist uploads can renumber rows: send flight identity, not just the row ID.
     .replace('body: JSON.stringify({ids: ids})', 'body: JSON.stringify({ids: ids, rows: ftRows.filter(Boolean).map(f => ({id:f.id, flt:f.flt, date:f.date, dep:f.dep, arr:f.arr, etd:f.etd}))})')
-    .replace('specs.push({id: f.id, talt:', 'specs.push({id: f.id, flt: f.flt, date: f.date, dep: f.dep, arr: f.arr, etd: f.etd, talt:')
+    .replace('specs.push({id: f.id, talt:', 'specs.push({id: f.id, flt: f.flt, date: f.date, dep: f.dep, arr: f.arr, etd: f.etd, plan_date: st.date || "", talt:')
+    // Sửa tay ô NGÀY (delay qua nửa đêm) thì đối chiếu lại TAF theo ngày mới.
+    .replace('if(key === "talt" || key === "alt1" || key === "alt2" || key === "dep" || key === "arr"){', 'if(key === "talt" || key === "alt1" || key === "alt2" || key === "dep" || key === "arr" || key === "date"){')
     // Airport hover stays bound even before TAF arrives and reads current cell values.
     .replace('function ftWatchTaf(el, pack){', 'function ftWatchTaf(el, source){\n  const pack = typeof source === "function" ? source() : source;')
     .replace('  if(!el || !pack) return;\n  const segs = pack.segments || [];', '  if(!el) return;\n  const segs = (pack && pack.segments) || [];')
@@ -3378,7 +3380,8 @@ function nmPaintPinBar(n, place){`)
     // V 8.03: khối tên thương hiệu trên đầu trang thiết kế lại — cột logo | cột tên OMC, một dòng tác giả + liên hệ.
     // V 8.05: ô đỏ trong bảng Validation có nút Verify khi rê chuột; verify xong ô chuyển xanh kèm dấu "!", ô VALIDATION thành Good kèm "!".
     // V 8.06: khung tên đầu trang theo bản nháp A — tấm đỏ phẳng, sọc vàng mảnh, hàng 2/3 chữ to hơn.
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.06')
+    // V 8.07: sửa tay ô NGÀY ở Flight Planning (delay qua nửa đêm) thì TAF sân bay tự đối chiếu lại theo ngày mới.
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.07')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
