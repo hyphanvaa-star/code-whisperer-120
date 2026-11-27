@@ -1,6 +1,7 @@
 // Port of limits_check.py — full line-by-line translation. Kept close to the
 // Python source so future diffs are easy to re-check.
 import type { Flight } from "../core/models";
+import { penaltyVerdict } from "./fuel_penalty";
 import { srEvaluate, type SrGroup, type SrRow } from "../../special-rules";
 
 export const WARNING = "warning";
@@ -268,16 +269,6 @@ function constraintCandidates(limit: string): boolean {
   return ALTITUDE_LIMIT.test(limit || "") || WEIGHT_LIMIT.test(limit || "");
 }
 
-const FUEL_PENALTY =
-  /FUEL\s+PENALT(?:Y|IES)|(?:PERFORMANCE|FLIGHT\s+MANUAL)\s+PENALT(?:Y|IES)|PENALT(?:Y|IES)\s+(?:ARE|IS)\s+APPLIED|INCREASE[DS]?\s+(?:IN\s+)?FUEL\s+(?:CONSUMPTION|BURN|FLOW)|FUEL\s+(?:CONSUMPTION|BURN|FLOW)\s+(?:IS\s+|ARE\s+)?INCREASE[DS]?|HIGHER\s+FUEL\s+(?:CONSUMPTION|BURN|FLOW)|FUEL\s+(?:CONSUMPTION|BURN)\s+PENALT(?:Y|IES)|FUEL\s+PLANNING/i;
-
-function extraFuelNote(f: Flight): string {
-  const extra = f.planned_extra_fuel;
-  const units = (f.fuel_units || "KG").trim();
-  if (!extra) return "kế hoạch CHƯA có EXTRA";
-  return `kế hoạch đang có EXTRA ${fmtInt(Math.round(extra))} ${units}`;
-}
-
 export interface LimitsData {
   aircraft?: Array<Record<string, unknown>>;
   airports?: Array<Record<string, unknown>>;
@@ -457,10 +448,11 @@ export function checkFlightLimits(
       check = "edto";
     }
 
-    if (FUEL_PENALTY.test(combined)) {
-      evidenceItems.push(`Defect có fuel penalty / làm tăng tiêu thụ nhiên liệu — OFP phải cộng EXTRA fuel; ${extraFuelNote(f)}`);
-      severity = CRITICAL;
-      check = "fuel_penalty";
+    const penalty = penaltyVerdict(combined, f.planned_extra_fuel, f.fuel_units);
+    if (penalty) {
+      evidenceItems.push(penalty.evidence);
+      if (penalty.critical) severity = CRITICAL;
+      check = penalty.check;
     }
 
     warns.push(

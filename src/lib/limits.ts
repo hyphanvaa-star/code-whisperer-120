@@ -1,5 +1,6 @@
 // Port of limits_check.py — aircraft defect / airport / curfew / special limits (client-safe).
 import type { Flight } from "./flight-model";
+import { penaltyVerdict } from "@/lib/tool/port/fuel_penalty";
 import DEFAULT from "./limits-default.json";
 
 export type Limits = {
@@ -30,7 +31,6 @@ const noApuApt = (l: string) => { const u = l.toUpperCase(); return u.includes("
 const closed = (l: string) => /CLOSED|RECONSTRUCTION/i.test(l);
 const onlyOps = (l: string) => /ONLY OPS/i.test(l);
 const RE_TALT = /TAKE[\s-]?OFF\s+ALT(?:N|ERNATE)?|T\/O\s+ALT(?:N|ERNATE)?/i;
-const FUEL_PEN = /FUEL\s+PENALT(?:Y|IES)|(?:PERFORMANCE|FLIGHT\s+MANUAL)\s+PENALT(?:Y|IES)|PENALT(?:Y|IES)\s+(?:ARE|IS)\s+APPLIED|INCREASE[DS]?\s+(?:IN\s+)?FUEL\s+(?:CONSUMPTION|BURN|FLOW)|FUEL\s+(?:CONSUMPTION|BURN|FLOW)\s+(?:IS\s+|ARE\s+)?INCREASE[DS]?|HIGHER\s+FUEL\s+(?:CONSUMPTION|BURN|FLOW)|FUEL\s+PLANNING/i;
 const ALT_RE = /(?:FLIGHT\s+)?(?:ALTITUDE|FLIGHT\s+LEVEL).*?(?:LIMITED\s+TO|MAX(?:IMUM)?(?:\s+IS)?|NOT\s+EXCEED(?:ING)?)\s*(?:(\d[\d\s,]{2,9})\s*FT\b|(?:FL\s*)?(\d{2,3})\b)/i;
 const WT_RE = /(?:(MAX(?:IMUM)?(?:\s+IS)?)\s+)?(TOW|MTOW|TAKE[ -]?OFF\s+WEIGHT|LWT|LW|MLWT|LANDING\s+WEIGHT|ZFW|MZFW|ZERO\s+FUEL\s+WEIGHT)\b(?:\s+(?:LIMIT(?:ED)?\s+TO|MAX(?:IMUM)?(?:\s+IS)?|NOT\s+EXCEED(?:ING)?|<=|IS))?\s*(\d+(?:[\s,]\d{3})*(?:\.\d+)?)\s*(KG|KGS|T|TON|TONNE|TONNES)\b/gi;
 
@@ -97,10 +97,8 @@ export function checkLimits(f: Flight, L: Limits): LimitWarn[] {
     if (/EDTO (IS )?NOT CONDUCTED/.test(U) && !U.includes("BEYOND") && !U.includes("180")) {
       ev.push(`FliteBrief ETOPS/EDTO: ${f.etops ? "CÓ" : "KHÔNG"}`); if (f.etops) sev = "critical";
     }
-    if (FUEL_PEN.test(`${defect}\n${limit}`)) {
-      ev.push(`Defect có fuel penalty — OFP phải cộng EXTRA; ${f.fuel.extra ? `kế hoạch đang có EXTRA ${Math.round(f.fuel.extra)} ${f.fuel.units}` : "kế hoạch CHƯA có EXTRA"}`);
-      sev = "critical";
-    }
+    const pen = penaltyVerdict(`${defect}\n${limit}`, f.fuel.extra, f.fuel.units);
+    if (pen) { ev.push(pen.evidence); if (pen.critical) sev = "critical"; }
     out.push({ kind: "defect", severity: sev, text: `${base} — ${limit}`, evidence: ev.join("\n") });
   }
 

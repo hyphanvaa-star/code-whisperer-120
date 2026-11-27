@@ -365,3 +365,4 @@
 - [x] V 7.96 / PC 6.24: CHG AviWeb nhận diện chuyến trên form Change từ các ô nhập và DOF, kiểm tra trước khi nhập; lỗi ghi rõ form đang hiện gì.
 - [x] V 7.97 / PC 6.25: CHG AviWeb theo ảnh thật — đọc callsign trên khung cam (không nhầm nhãn SSR Code), Submit form Change (bước 1) rồi mới nhập địa chỉ trong popup và Submit bước 2; chế độ tự bấm dừng ở cả hai nút. Chưa gửi thử AviWeb thật, chưa publish.
 - [x] V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc (gõ chữ / tick giá trị, nhiều cột cùng lúc, nút Bỏ lọc); bộ lọc giữ khi bảng tự làm mới. Chưa publish.
+- [x] V 7.99: defect tăng tiêu thụ nhiên liệu chỉ đỏ khi kế hoạch chưa có EXTRA; performance penalty cất/hạ cánh chỉ là lưu ý; bảng LIMIT dạng thẻ theo mức độ. Chưa publish.
