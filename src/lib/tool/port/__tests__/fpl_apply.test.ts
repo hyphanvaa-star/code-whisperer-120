@@ -33,7 +33,8 @@ describe('FPL watcher application', () => {
     const selected = {value:'FPL 04 NOV - VER 12.xlsx'};
     const classes = new Set<string>();
     const bang = {dataset:{}, textContent:'', innerHTML:'', title:'', classList:{add:(v:string)=>classes.add(v),remove:(...vs:string[])=>vs.forEach(v=>classes.delete(v)),toggle:(v:string,on:boolean)=>on?classes.add(v):classes.delete(v)}};
-    const context = {verBangAcked:'FLIGHT PLAN ON 04 NOV - VER 11.xlsx',verBangSave(){}, $:(selector:string)=>selector==='#verBang'?bang:selected};
+    const now = Date.now();
+    const context = {verBangAcked:'FLIGHT PLAN ON 04 NOV - VER 11.xlsx',verBangSave(){}, cmpFplPair, vFileList:[{name:'FLIGHT PLAN ON 04 NOV - VER 11.xlsx',modified:now-60000},{name:'FPL 04 NOV - VER 12.xlsx',modified:now}], $:(selector:string)=>selector==='#verBang'?bang:selected};
     vm.createContext(context);
     vm.runInContext(patched.slice(start,end)+'\npaintVerBang({new:"FPL 04 NOV - VER 12.xlsx",new_ver:11})',context);
     expect(bang.innerHTML).toContain('V12');
