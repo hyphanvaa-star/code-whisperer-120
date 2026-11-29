@@ -757,19 +757,18 @@ function cmpMsgPaint(r){
     const lines = [label, "Bản trước: " + (before || "Chưa đọc được"), "Bản mới: " + (after || "Chưa đọc được")];
     const time = value => String(value || "").trim() || "—";
     if(diff){
-      lines.push("STD trước: " + time(diff.std_old), "STD mới: " + time(diff.std_new));
-      lines.push("ETD trước: " + time(diff.delay && diff.delay.from), "ETD mới: " + time(diff.delay && diff.delay.to));
-      lines.push("Tàu trước: " + time(diff.reg && diff.reg.old), "Tàu mới: " + time(diff.reg && diff.reg.new));
+      const pair = (a, b) => time(a) === time(b) ? time(b) : time(a) + " → " + time(b);
+      const oldEtd = diff.delay && diff.delay.from, newEtd = diff.delay && diff.delay.to;
+      const hasEtd = [oldEtd,newEtd].some(value => time(value) !== "—");
+      lines.push(hasEtd ? "ETD: " + pair(oldEtd,newEtd) : "STD: " + pair(diff.std_old,diff.std_new));
+      lines.push("Tàu: " + pair(diff.reg && diff.reg.old,diff.reg && diff.reg.new));
     }else lines.push("Giờ/tàu từng bản: Chưa đọc được dữ liệu chuyến.");
-    if(diff && diff.delay && diff.delay.changed) lines.push("ETD: " + (diff.delay.from || "—") + " → " + (diff.delay.to || "—"));
-    if(diff && cmpAircraftChange(diff.reg)) lines.push("Tàu: " + diff.reg.old + " → " + diff.reg.new);
     if(!diff) lines.push("Không có thay đổi được xác định cho chuyến trong cặp bản đang xét.");
     else if(!(diff.delay && diff.delay.changed) && !cmpAircraftChange(diff.reg)) lines.push("Giờ/tàu không đổi trong cặp bản đang xét.");
     return lines.join("\\n");
   };
   const colourReason = msgSrc === "both" ? "Đỏ: FPL VER đổi khớp Crewlist hiện tại, kể cả Crewlist đã đổi từ bản trước." : msgSrc === "crew" ? "Cam nhạt: Crewlist đổi, FPL VER chưa xác nhận cùng giá trị." : "Vàng: FPL VER đổi, chưa khớp giá trị Crewlist hiện tại.";
   const details = [sourceDetail("CREWLIST", cmpSyncSources.crewOld, cmpSyncSources.crewFile || (xls && xls.file), crewRow), sourceDetail("FPL VER", cmpSyncSources.fplOld, cmpSyncSources.fplFile, row), colourReason];
-  details[0] += "\\nHiện tại: ETD " + (r.crew_etd || "—") + " · Tàu " + ((g && g.excel) || "—");
   if(liveRow && liveRow.reg.changed) details.push("Crewlist khác FliteBrief: " + liveRow.reg.old + " → " + liveRow.reg.new);
   else if(mem && !mem.done) details.push("Đổi tàu đã ghi nhận, chưa Ack: " + mem.old + " → " + mem.new);
   if(hasAc) details.push(fbOk ? "FliteBrief đã đúng tàu Crewlist — được gửi CHG." : "Chờ FliteBrief đúng tàu Crewlist mới gửi CHG.");
@@ -953,13 +952,13 @@ function cmpMessageHover(ev, meta, text){
     const head = mk("div", "cmp-message-pop-row", "", card);
     mk("span", "cmp-message-pop-icon", type === "crew" ? "▦" : "▤", head);
     mk("span", "cmp-message-pop-source", label, head);
-    const changed = lines.some(line => line.startsWith("ETD:") || line.startsWith("Tàu:"));
+    const changed = lines.some(line => (line.startsWith("ETD:") || line.startsWith("Tàu:")) && line.includes(" → "));
     mk("span", "cmp-message-pop-state", changed ? "CÓ THAY ĐỔI" : "CHƯA CÓ THAY ĐỔI", head);
     for(const line of lines){
       const colon = line.indexOf(":");
       if(colon >= 0){
         const key=line.slice(0,colon), value=line.slice(colon+1).trim();
-        const row=mk("div", "cmp-message-pop-field" + (key === "ETD" || key === "Tàu" ? " change" : ""), "", card);
+        const row=mk("div", "cmp-message-pop-field" + ((key === "ETD" || key === "Tàu") && value.includes(" → ") ? " change" : ""), "", card);
         mk("span", "cmp-message-pop-key", key, row);
         mk("span", "cmp-message-pop-value", value, row);
       }else mk("div", "cmp-message-pop-note", line, card);
