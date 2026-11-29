@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.21: bật lại AviWeb riêng cho Admin; khóa tài khoản thường ở nút, yêu cầu và lệnh chạy; giữ AMHS và điều kiện CHG đúng tàu. 94 kiểm thử đạt; 40 script trang phục vụ hợp lệ, nút mở/khóa đúng trong khung trình duyệt với phản hồi quyền mô phỏng; chưa publish.
+- [ ] V 8.21: xác nhận AviWeb trong phiên Admin thật — không cấp được phiên JACK; tài khoản thử bị chuyển về đăng nhập, chưa gửi điện khai thác thật.
 - [x] V 8.20: NOTAM chỉ cấm alternate không báo đóng sân cho DEP/ARR; ALT/RALT/TALT cảnh báo riêng đúng khung giờ. 320 kiểm thử NOTAM đạt, trang phục vụ phân loại C0664/26 đúng và 42 script hợp lệ; chưa thử ca thật của JACK vì không cấp được phiên đăng nhập, chưa publish.
 
 - [x] V 8.00: EXPORT TPL ATC tự điền địa chỉ từ ADDRESSEE(S) View ICAO JetPlan của đúng CFP (callsign/chặng/DOF phải khớp), ô gõ tay không bị ghi đè, có nút Lấy lại. Thử thật VJ423 CFP 7490 ra 7 địa chỉ.

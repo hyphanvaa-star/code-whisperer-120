@@ -1,7 +1,7 @@
-import type { Jobs, Routes } from "../types";
+import type { Ctx, Jobs, Routes } from "../types";
 import { AVIWEB_NOT_PORTABLE_MESSAGE, readFplBlocks, fplName, checkFlightsOnline } from "../port/aviweb";
 import { jobId } from "../jobs";
-import { getFile, listFiles, putFile } from "../store.server";
+import { getFile, listFiles, putFile, isAdmin } from "../store.server";
 import * as pc from "../pcagent.server";
 import { env as credEnv } from "../creds.server";
 import { pcVersionBelow } from "../port/pc_version";
@@ -10,7 +10,14 @@ import * as ft from "../port/fpl_tool";
 import { loadFlights } from "../core/gantts.server";
 import { selectOperationalFlight, validateOperationalAtc } from "../port/operational_flight";
 import { createAviPlan, executeAviPlan, aviPlanStatus } from '../aviweb-plan.server';
-import { aviwebPausedReply, AVIWEB_PAUSED_MESSAGE } from '../port/aviweb_pause';
+import { aviwebPausedReply, AVIWEB_ADMIN_MESSAGE } from '../port/aviweb_pause';
+
+async function aviwebAccessError(ctx: Ctx) {
+  const paused = aviwebPausedReply();
+  if (paused) return paused;
+  if (!(await isAdmin(ctx))) return { error: AVIWEB_ADMIN_MESSAGE, forbidden: true };
+  return null;
+}
 
 const ATC_DIR = "atc";
 
@@ -31,10 +38,11 @@ const ATC_DIR = "atc";
 const ATC_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 export const routes: Routes = {
-  // Mọi đường gọi AviWeb dừng ở đây khi AVIWEB_PAUSED (port/aviweb_pause.ts).
-  'POST /api/atc/aviweb/plan': async (ctx) => aviwebPausedReply() ?? createAviPlan(ctx),
-  'POST /api/atc/aviweb/execute': async (ctx) => aviwebPausedReply() ?? executeAviPlan(ctx),
-  'GET /api/atc/aviweb/status': aviPlanStatus,
+  // Verify the caller's Admin role at every AviWeb route and again when a job runs.
+  'GET /api/atc/aviweb/access': async (ctx) => ({ ok: true, allowed: !(await aviwebAccessError(ctx)) }),
+  'POST /api/atc/aviweb/plan': async (ctx) => (await aviwebAccessError(ctx)) ?? createAviPlan(ctx),
+  'POST /api/atc/aviweb/execute': async (ctx) => (await aviwebAccessError(ctx)) ?? executeAviPlan(ctx),
+  'GET /api/atc/aviweb/status': async (ctx) => (await aviwebAccessError(ctx)) ?? aviPlanStatus(ctx),
   "GET /api/atc/files": async (ctx) => {
     const files = await listFiles(ctx, ATC_DIR).catch(() => []);
     const out = [];
@@ -162,8 +170,8 @@ export const routes: Routes = {
 
   // Ghi FPL lên AviWeb cần Chrome thật → giao trợ lý PC chạy atcfpl.py gốc.
   "POST /api/atc/submit": async (ctx) => {
-    const paused = aviwebPausedReply();
-    if (paused) return paused;
+    const denied = await aviwebAccessError(ctx);
+    if (denied) return denied;
     const p = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
     const path = String(p["path"] || "");
     if (!path.startsWith(ATC_DIR + "/")) return { error: "Chưa chọn file ATC." };
@@ -186,8 +194,8 @@ export const routes: Routes = {
   // the check now runs right on the web server (checkFlightsOnline) — no
   // Selenium, no PC agent needed.
   "POST /api/atc/check": async (ctx) => {
-    const paused = aviwebPausedReply();
-    if (paused) return paused;
+    const denied = await aviwebAccessError(ctx);
+    if (denied) return denied;
     const payload = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
     const cs = (payload["callsigns"] as string[] | undefined) ?? [];
     if (!cs.length) return { error: "chưa có chuyến nào" };
@@ -214,8 +222,9 @@ export const jobs: Jobs = {
     const path = String(params["path"] || "");
     const end = (o: Record<string, unknown>) =>
       emit({ type: "end", code: 0, elapsed: (Date.now() - t0) / 1000, ok: 0, failed: 0, bad: [], pending: [], ...o });
-    if (aviwebPausedReply()) {
-      emit({ type: "line", text: `✗ ${AVIWEB_PAUSED_MESSAGE}`, cls: "bad" });
+    const denied = await aviwebAccessError(ctx);
+    if (denied) {
+      emit({ type: "line", text: `✗ ${denied.error}`, cls: "bad" });
       end({ code: 1, failed: 1 });
       return;
     }
@@ -278,8 +287,9 @@ export const jobs: Jobs = {
   atc_check: async (params, emit, ctx) => {
     const t0 = Date.now();
     const callsigns = (params["callsigns"] as string[] | undefined) ?? [];
-    if (aviwebPausedReply()) {
-      emit({ type: "line", text: `✗ ${AVIWEB_PAUSED_MESSAGE}`, cls: "bad" });
+    const denied = await aviwebAccessError(ctx);
+    if (denied) {
+      emit({ type: "line", text: `✗ ${denied.error}`, cls: "bad" });
       emit({ type: "end", code: 1, elapsed: 0, ok: 0, failed: 1, results: [] });
       return;
     }

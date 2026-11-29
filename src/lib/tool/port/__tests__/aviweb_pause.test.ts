@@ -1,81 +1,143 @@
-import { describe, it, expect, vi } from 'vitest';
-import { AVIWEB_PAUSED, AVIWEB_PAUSED_MESSAGE, aviwebPausedReply, isAviwebCall, patchAviwebPausePage } from '../aviweb_pause';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { AVIWEB_PAUSED, AVIWEB_PAUSED_MESSAGE, AVIWEB_ADMIN_MESSAGE, aviwebPausedReply, isAviwebCall, patchAviwebPausePage } from '../aviweb_pause';
+import type { Ctx } from '../../types';
 
-vi.mock('@/lib/tool/aviweb-plan.server', () => ({ createAviPlan: vi.fn(), executeAviPlan: vi.fn(), aviPlanStatus: vi.fn() }));
+vi.mock('@/lib/tool/aviweb-plan.server', () => ({ createAviPlan: vi.fn(async () => ({ plan: 'ready' })), executeAviPlan: vi.fn(async () => ({ id: 'sent' })), aviPlanStatus: vi.fn(async () => ({ status: 'done' })) }));
 vi.mock('@/lib/tool/pcagent.server', () => ({ agentInfo: vi.fn(), agentOnline: vi.fn(), enqueue: vi.fn(), waitResult: vi.fn() }));
 vi.mock('@/lib/tool/core/gantts.server', () => ({ loadFlights: vi.fn() }));
-vi.mock('@/lib/tool/store.server', () => ({ getFile: vi.fn(), listFiles: vi.fn(), putFile: vi.fn(), getJson: vi.fn(), setJson: vi.fn() }));
+vi.mock('@/lib/tool/store.server', () => ({ isAdmin: vi.fn(), getFile: vi.fn(), listFiles: vi.fn(), putFile: vi.fn(), getJson: vi.fn(), setJson: vi.fn() }));
 vi.mock('@/lib/tool/creds.server', () => ({ env: vi.fn() }));
 vi.mock('@/lib/tool/handlers/excel.server', () => ({}));
 
-const PAGE = '<html><head></head><body><script>for(const kind of ["", "DLA", "CNL", "DLA AviWeb", "CHG AviWeb"]){ option.value = kind; option.textContent = kind || "Điện văn…"; }</script></body></html>';
+const PAGE = '<html><head></head><body><button id="cmpAtcBtn">ATC check</button><button class="cmp-two-avi">AviWeb</button><button id="amhs">AMHS</button><select><option>DLA</option><option>DLA AviWeb</option><option>CHG AviWeb</option></select><script>for(const kind of []){ option.value = kind; option.textContent = kind || "Điện văn…"; }</script></body></html>';
+const ctx = () => ({ userId: 'operator', request: new Request('https://app.local/api', { method: 'POST', body: '{}' }) }) as Ctx;
 
-describe('AviWeb pause switch', () => {
-  it('is currently paused at the user request', () => {
-    expect(AVIWEB_PAUSED).toBe(true);
+beforeEach(() => vi.clearAllMocks());
+
+async function browserGate(admin: boolean, paused = false, fails = false) {
+  const dom = new JSDOM(patchAviwebPausePage(PAGE, paused), { url: 'https://app.local', runScripts: 'outside-only' });
+  const win = dom.window;
+  const observers: MutationObserver[] = [];
+  const NativeObserver = win.MutationObserver;
+  win.MutationObserver = class extends NativeObserver {
+    constructor(callback: MutationCallback) {
+      super(callback);
+      observers.push(this);
+    }
+  };
+  const close = win.close.bind(win);
+  win.close = () => { observers.forEach(observer => observer.disconnect()); close(); };
+  const original = vi.fn(async () => 'opened');
+  const real = vi.fn(async (url: unknown) => {
+    if (url === '/api/atc/aviweb/access') {
+      if (fails) throw new Error('offline');
+      return new Response(JSON.stringify({ ok: true, allowed: admin }));
+    }
+    return new Response('{"ok":true}');
   });
+  Object.assign(win, { fetch: real, Response, __aviwebOpen: original, atRun: original, cmpReadAtc: original, cmpAtcPaint: vi.fn(), alert: vi.fn() });
+  const js = win.document.getElementById('aviweb-pause')?.textContent;
+  if (!js) throw new Error('Missing guard');
+  win.eval(js);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  return { dom, win, real, original };
+}
 
-  it('answers with the pause notice only while paused', () => {
+describe('AviWeb Admin-only access', () => {
+  it('enables AviWeb globally while retaining an emergency pause', () => {
+    expect(AVIWEB_PAUSED).toBe(false);
     expect(aviwebPausedReply(true)).toEqual({ error: AVIWEB_PAUSED_MESSAGE, paused: true });
     expect(aviwebPausedReply(false)).toBeNull();
   });
 
-  it('blocks check, submit and CHG/DLA AviWeb calls but not ATC file reads', () => {
-    for (const p of ['/api/atc/check', '/api/atc/submit', '/api/atc/aviweb/plan', '/api/atc/aviweb/execute']) expect(isAviwebCall(p)).toBe(true);
-    for (const p of ['/api/atc/files', '/api/atc/fpl?flt=874', '/api/atc/upload', '/api/atc/reg-context?days=3', '/api/atcezfw/draft', '/api/fpltext/msg']) expect(isAviwebCall(p)).toBe(false);
+  it('identifies all AviWeb calls without affecting AMHS and offline files', () => {
+    for (const p of ['/api/atc/check', '/api/atc/submit', '/api/atc/aviweb/plan', '/api/atc/aviweb/execute', '/api/atc/aviweb/status?id=1']) expect(isAviwebCall(p)).toBe(true);
+    for (const p of ['/api/atc/files', '/api/atc/fpl?flt=874', '/api/atc/upload', '/api/atc/reg-context?days=3', '/api/atcezfw/draft', '/api/fpltext/msg', '/api/atc/aviweb/access']) expect(isAviwebCall(p)).toBe(false);
   });
 
-  it('keeps the AviWeb choices visible but locked while paused', () => {
-    const missing: string[] = [];
-    const out = patchAviwebPausePage(PAGE, true, missing);
-    expect(missing).toEqual([]);
-    expect(out).toContain('"DLA AviWeb", "CHG AviWeb"]');
-    expect(out).toContain('if(/ AviWeb$/.test(kind)) option.disabled = true;');
-    expect(out).not.toContain('display:none');
-    expect(out).toContain('id="aviweb-pause"');
-    expect(out).toContain('.cmp-two-avi');
-  });
-
-  it('leaves the page untouched when switched back on', () => {
-    expect(patchAviwebPausePage(PAGE, false)).toBe(PAGE);
-  });
-
-  it('page guard refuses AviWeb requests without reaching the server and passes the rest through', async () => {
-    const out = patchAviwebPausePage(PAGE, true);
-    const js = out.slice(out.indexOf('<script id="aviweb-pause">') + 26, out.lastIndexOf('</script>'));
-    const real = vi.fn(async () => new Response('{"ok":1}'));
-    const win: Record<string, unknown> = { fetch: real };
-    const listen = vi.fn(), warn = vi.fn();
-    new Function('window', 'document', 'location', 'alert', 'Response', 'cmpAtcPaint', js)(win, { getElementById: () => null, addEventListener: listen }, { origin: 'https://app.local' }, warn, Response, vi.fn());
-    const click = listen.mock.calls[0]![1] as (ev: unknown) => void;
-    const ev = { target: { closest: () => ({ disabled: false }) }, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
-    click(ev);
-    expect(ev.stopImmediatePropagation).toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledWith(AVIWEB_PAUSED_MESSAGE);
-    const fetchFn = win['fetch'] as (u: string, o?: unknown) => Promise<Response>;
-    expect(await (await fetchFn('/api/atc/check', { method: 'POST' })).json()).toEqual({ error: AVIWEB_PAUSED_MESSAGE, paused: true });
-    expect(await (await fetchFn('https://app.local/api/atc/aviweb/execute')).json()).toMatchObject({ paused: true });
-    expect(real).not.toHaveBeenCalled();
-    await fetchFn('/api/atc/files');
+  it('ordinary users cannot run AviWeb; AMHS passes through and dynamic buttons stay locked', async () => {
+    const { win, dom, real, original } = await browserGate(false);
+    expect(win.document.querySelector<HTMLButtonElement>('#cmpAtcBtn')?.disabled).toBe(true);
+    expect(win.document.querySelector<HTMLButtonElement>('#amhs')?.disabled).toBe(false);
+    const response = await win.fetch('/api/atc/check');
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: AVIWEB_ADMIN_MESSAGE, forbidden: true });
     expect(real).toHaveBeenCalledTimes(1);
-    await expect((win['__aviwebOpen'] as () => Promise<void>)()).rejects.toThrow(AVIWEB_PAUSED_MESSAGE);
+    await expect(win['__aviwebOpen']()).rejects.toThrow(AVIWEB_ADMIN_MESSAGE);
+    expect(original).not.toHaveBeenCalled();
+    await win.fetch('/api/fpltext/msg');
+    expect(real).toHaveBeenCalledTimes(2);
+    const button = win.document.createElement('button');
+    button.className = 'cmp-two-avi';
+    win.document.body.appendChild(button);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(button.disabled).toBe(true);
+    dom.window.close();
   });
 
-  it('server refuses every AviWeb route and job while paused', async () => {
+  it('Admin gets original AviWeb actions back without unlocking other safety holds', async () => {
+    const { win, dom, real, original } = await browserGate(true);
+    expect(win.document.querySelector<HTMLButtonElement>('#cmpAtcBtn')?.disabled).toBe(false);
+    expect(win.document.querySelector<HTMLOptionElement>('option:last-child')?.disabled).toBe(false);
+    expect(await win['__aviwebOpen']()).toBe('opened');
+    expect(original).toHaveBeenCalledTimes(1);
+    expect((await win.fetch('/api/atc/check')).ok).toBe(true);
+    expect(real).toHaveBeenCalledTimes(2);
+    const safety = win.document.createElement('button');
+    safety.className = 'cmp-two-avi'; safety.disabled = true;
+    win.document.body.appendChild(safety);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(safety.disabled).toBe(true);
+    dom.window.close();
+  });
+
+  it.each([[true, true, false], [true, false, true]])('fails closed for pause or unread access (%s/%s/%s)', async (admin, paused, fails) => {
+    const { win, dom, original } = await browserGate(admin, paused, fails);
+    expect(win.document.querySelector<HTMLButtonElement>('#cmpAtcBtn')?.disabled).toBe(true);
+    expect((await win.fetch('/api/atc/submit')).status).toBe(403);
+    expect(original).not.toHaveBeenCalled();
+    dom.window.close();
+  });
+
+  it('server rejects ordinary users on every AviWeb route and direct streamed job', async () => {
+    const { isAdmin } = await import('../../store.server');
+    vi.mocked(isAdmin).mockResolvedValue(false);
     const { routes, jobs } = await import('../../handlers/atc.server');
-    const ctx = { request: new Request('https://app.local/api', { method: 'POST', body: '{"callsigns":["VJC874"],"path":"atc/a.txt"}' }) } as never;
-    for (const key of ['POST /api/atc/check', 'POST /api/atc/submit', 'POST /api/atc/aviweb/plan', 'POST /api/atc/aviweb/execute'])
-      expect(await routes[key]!(ctx)).toEqual({ error: AVIWEB_PAUSED_MESSAGE, paused: true });
-    const { createAviPlan, executeAviPlan } = await import('@/lib/tool/aviweb-plan.server');
-    const pc = await import('@/lib/tool/pcagent.server');
-    for (const name of ['atc_check', 'atc_submit']) {
-      const seen: Record<string, unknown>[] = [];
-      await jobs[name]!({ callsigns: ['VJC874'], path: 'atc/a.txt' }, (m: Record<string, unknown>) => { seen.push(m); }, ctx);
-      expect(seen.at(-1)).toMatchObject({ type: 'end', code: 1 });
-      expect(String(seen[0]?.['text'])).toContain(AVIWEB_PAUSED_MESSAGE);
+    for (const key of ['POST /api/atc/check', 'POST /api/atc/submit', 'POST /api/atc/aviweb/plan', 'POST /api/atc/aviweb/execute', 'GET /api/atc/aviweb/status']) {
+      const handler = routes[key]; if (!handler) throw new Error(key);
+      expect(await handler(ctx())).toEqual({ error: AVIWEB_ADMIN_MESSAGE, forbidden: true });
     }
-    expect(createAviPlan).not.toHaveBeenCalled();
-    expect(executeAviPlan).not.toHaveBeenCalled();
+    for (const name of ['atc_check', 'atc_submit']) {
+      const handler = jobs[name]; if (!handler) throw new Error(name);
+      const seen: Record<string, unknown>[] = [];
+      await handler({ callsigns: ['VJC874'], path: 'atc/a.txt' }, m => { seen.push(m); }, ctx());
+      expect(seen.at(-1)).toMatchObject({ type: 'end', code: 1 });
+      expect(String(seen[0]?.['text'])).toContain(AVIWEB_ADMIN_MESSAGE);
+    }
+    const plans = await import('../../aviweb-plan.server');
+    const pc = await import('../../pcagent.server');
+    expect(plans.createAviPlan).not.toHaveBeenCalled();
+    expect(plans.executeAviPlan).not.toHaveBeenCalled();
+    expect(plans.aviPlanStatus).not.toHaveBeenCalled();
     expect(pc.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('server permits Admin plan, execution and status handlers and preserves input validation', async () => {
+    const { isAdmin } = await import('../../store.server');
+    vi.mocked(isAdmin).mockResolvedValue(true);
+    const { routes, jobs } = await import('../../handlers/atc.server');
+    for (const [key, expected] of [['POST /api/atc/aviweb/plan', { plan: 'ready' }], ['POST /api/atc/aviweb/execute', { id: 'sent' }], ['GET /api/atc/aviweb/status', { status: 'done' }]] as const) {
+      const handler = routes[key]; if (!handler) throw new Error(key);
+      expect(await handler(ctx())).toEqual(expected);
+    }
+    const check = routes['POST /api/atc/check'], submit = routes['POST /api/atc/submit'];
+    if (!check || !submit) throw new Error('Missing routes');
+    expect(await check(ctx())).toEqual({ error: 'chưa có chuyến nào' });
+    expect(await submit(ctx())).toEqual({ error: 'Chưa chọn file ATC.' });
+    const job = jobs['atc_check']; if (!job) throw new Error('Missing job');
+    const seen: Record<string, unknown>[] = [];
+    await job({}, m => { seen.push(m); }, ctx());
+    expect(String(seen[0]?.['text'])).toContain('Không có chuyến nào');
   });
 });
