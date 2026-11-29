@@ -75,11 +75,11 @@ export function cmpCrewDelayMin(std: unknown, etd: unknown): number {
   return d >= 15 && d <= 720 ? d : 0;
 }
 
-/** ATC delay kind: the FPL diff wins; otherwise a Crewlist delay (diff row or live STD→ETD) means DLA. */
-export function cmpDelayKind(raw: unknown, crewDelay: { changed?: boolean } | null | undefined, crewStd: unknown, crewEtd: unknown): string {
+/** ATC delay kind requires a revision diff; a single row's STD→ETD never proves a new delay. */
+export function cmpDelayKind(raw: unknown, crewDelay: { changed?: boolean } | null | undefined, _crewStd: unknown, _crewEtd: unknown): string {
   const k = String(raw || '').toUpperCase().trim();
   if (k) return k;
-  return (crewDelay && crewDelay.changed) || cmpCrewDelayMin(crewStd, crewEtd) > 0 ? 'DLA' : '';
+  return crewDelay?.changed ? 'DLA' : '';
 }
 
 /** Aircraft-change memory is keyed by sector ID + callsign, so a delay that moves the FliteBrief STD keeps it.
@@ -678,7 +678,7 @@ function cmpMsgPaint(r){
   const row = f && cmpSyncSources.current === ((xls && xls.file) || cmpSyncSources.current) ? cmpSourceChange(cmpSyncSources.fpl, f.id, f.std) : null;
   const fplRaw = String((row && row.atc && row.atc.kind) || "").toUpperCase();
   const crewRow = f && cmpSyncSources.current === ((xls && xls.file) || cmpSyncSources.current) ? cmpSourceChange(cmpSyncSources.crew, f.id, f.std) : null;
-  // Delay also comes from the Crewlist (diff row or the live STD→ETD shown in the table), not only the FPL pair.
+  // Only a Crewlist revision diff can add DLA; an existing ETD may already be the filed ATC time.
   const raw = cmpDelayKind(fplRaw, crewRow && crewRow.delay, r.crew_std, r.crew_etd);
   const crewDly = !fplRaw && raw === "DLA";
   const liveRow = f ? cmpLiveChange(r) : null;

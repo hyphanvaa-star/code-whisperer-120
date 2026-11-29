@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.26: DLA chỉ từ thay đổi giờ giữa hai bản Crewlist/FPL, không tự báo từ ETD trễ STD; 91 kiểm thử đạt, trang phục vụ đúng V 8.26; chưa publish.
+- [ ] V 8.26: xác nhận trên bảng chuyến thật của JACK — không cấp được phiên đăng nhập JACK; chưa kiểm tra ca thật.
 - [x] V 8.24: Flight Supervisor — Ack nút Đổi BF về xám bình thường (không xanh); Ack điện đổi tàu thì delay sau chỉ là DLA, không còn CHG DLA;
 - [x] V 8.23: bảng PIB/WX — file đã có sẵn trên FliteBrief hiện xanh "đã có file" thay vì kẹt "đã tải · chờ đính kèm", vòng lặp 15 phút không tải lại; nạp chuyến hiện luôn ô đã có PIB/WX. Kiểm thử đạt; chưa thử ca thật, chưa publish.
 - [x] V 8.22: đọc mét đúng sang feet, giữ AGL khác FL/AMSL; khi thiếu cao độ địa hình không bỏ vùng AGL chỉ vì FL cao hơn số quy đổi; polygon/line giữ đúng điểm tiếp cận. Kiểm thử NOTAM và nhãn trang phục vụ đạt; chưa publish.

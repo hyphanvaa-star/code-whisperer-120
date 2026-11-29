@@ -32,10 +32,10 @@ describe('Compare ATC message keeps CHG DLA after the corrected CFP is pushed', 
 });
 
 describe('VJ849: aircraft change + delay keeps CHG DLA', () => {
-  it('Crewlist STD 07:50 → ETD 09:10 counts as DLA without an FPL diff', () => {
+  it('Crewlist STD 07:50 → ETD 09:10 alone does not prove DLA', () => {
     expect(cmpCrewDelayMin('07:50', '09:10')).toBe(80);
-    expect(cmpDelayKind('', null, '07:50', '09:10')).toBe('DLA');
-    expect(cmpMsgKind(cmpDelayKind('', null, '07:50', '09:10'), true)).toBe('CHG DLA');
+    expect(cmpDelayKind('', null, '07:50', '09:10')).toBe('');
+    expect(cmpMsgKind(cmpDelayKind('', null, '07:50', '09:10'), true)).toBe('CHG A/C');
   });
   it('delay under 15 min, missing ETD or earlier ETD is not DLA', () => {
     expect(cmpDelayKind('', null, '07:50', '08:00')).toBe('');
