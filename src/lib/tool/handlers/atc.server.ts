@@ -10,6 +10,7 @@ import * as ft from "../port/fpl_tool";
 import { loadFlights } from "../core/gantts.server";
 import { selectOperationalFlight, validateOperationalAtc } from "../port/operational_flight";
 import { createAviPlan, executeAviPlan, aviPlanStatus } from '../aviweb-plan.server';
+import { aviwebPausedReply, AVIWEB_PAUSED_MESSAGE } from '../port/aviweb_pause';
 
 const ATC_DIR = "atc";
 
@@ -30,8 +31,9 @@ const ATC_DIR = "atc";
 const ATC_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 export const routes: Routes = {
-  'POST /api/atc/aviweb/plan': createAviPlan,
-  'POST /api/atc/aviweb/execute': executeAviPlan,
+  // Mọi đường gọi AviWeb dừng ở đây khi AVIWEB_PAUSED (port/aviweb_pause.ts).
+  'POST /api/atc/aviweb/plan': async (ctx) => aviwebPausedReply() ?? createAviPlan(ctx),
+  'POST /api/atc/aviweb/execute': async (ctx) => aviwebPausedReply() ?? executeAviPlan(ctx),
   'GET /api/atc/aviweb/status': aviPlanStatus,
   "GET /api/atc/files": async (ctx) => {
     const files = await listFiles(ctx, ATC_DIR).catch(() => []);
@@ -160,6 +162,8 @@ export const routes: Routes = {
 
   // Ghi FPL lên AviWeb cần Chrome thật → giao trợ lý PC chạy atcfpl.py gốc.
   "POST /api/atc/submit": async (ctx) => {
+    const paused = aviwebPausedReply();
+    if (paused) return paused;
     const p = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
     const path = String(p["path"] || "");
     if (!path.startsWith(ATC_DIR + "/")) return { error: "Chưa chọn file ATC." };
@@ -182,6 +186,8 @@ export const routes: Routes = {
   // the check now runs right on the web server (checkFlightsOnline) — no
   // Selenium, no PC agent needed.
   "POST /api/atc/check": async (ctx) => {
+    const paused = aviwebPausedReply();
+    if (paused) return paused;
     const payload = (await ctx.request.json().catch(() => ({}))) as Record<string, unknown>;
     const cs = (payload["callsigns"] as string[] | undefined) ?? [];
     if (!cs.length) return { error: "chưa có chuyến nào" };
@@ -208,6 +214,11 @@ export const jobs: Jobs = {
     const path = String(params["path"] || "");
     const end = (o: Record<string, unknown>) =>
       emit({ type: "end", code: 0, elapsed: (Date.now() - t0) / 1000, ok: 0, failed: 0, bad: [], pending: [], ...o });
+    if (aviwebPausedReply()) {
+      emit({ type: "line", text: `✗ ${AVIWEB_PAUSED_MESSAGE}`, cls: "bad" });
+      end({ code: 1, failed: 1 });
+      return;
+    }
     try {
       const buf = await getFile(ctx, path);
       if (!buf) throw new Error("không tìm thấy file ATC trong kho — tải file lên lại");
@@ -267,6 +278,11 @@ export const jobs: Jobs = {
   atc_check: async (params, emit, ctx) => {
     const t0 = Date.now();
     const callsigns = (params["callsigns"] as string[] | undefined) ?? [];
+    if (aviwebPausedReply()) {
+      emit({ type: "line", text: `✗ ${AVIWEB_PAUSED_MESSAGE}`, cls: "bad" });
+      emit({ type: "end", code: 1, elapsed: 0, ok: 0, failed: 1, results: [] });
+      return;
+    }
     if (!callsigns.length) {
       emit({ type: "line", text: "✗ Không có chuyến nào để check.", cls: "bad" });
       emit({ type: "end", code: 1, elapsed: 0, ok: 0, failed: 1, results: [] });
