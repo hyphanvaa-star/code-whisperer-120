@@ -262,6 +262,7 @@ export const jobs: Jobs = {
     const { getFile, listFiles, removeFiles } = await import("../store.server");
     const { checkAgainstStd } = await import("../port/pibwx_time");
     const { uploadAndAttach } = await import("./briefing.server");
+    const { attachSkipEvent } = await import("../port/pibwx_attach_state");
     const callsigns = (params["callsigns"] as string[]) ?? [];
     const wantDigits = new Set(callsigns.map(digits).filter(Boolean));
     const sectorIds = new Set(((params["sector_ids"] as unknown[]) ?? []).map(Number));
@@ -330,7 +331,8 @@ export const jobs: Jobs = {
       // PIB/WX: không ghi đè — chuyến đã có file cùng tên thì bỏ qua như cũ.
       if (have.has(normTitle(name))) {
         skipped++;
-        emit({ type: "line", text: `⊘ ${name}: chuyến đã có file này — bỏ qua`, found: f.callsign, doc_kind: kind });
+        // Đã có trên FliteBrief = ô đã xong: gửi cờ attached để bảng chuyển xanh, vòng lặp không tải lại.
+        emit(attachSkipEvent(name, f.callsign, kind));
         continue;
       }
       work.push({ f, name, kind });
