@@ -82,6 +82,22 @@ export function cmpDelayKind(raw: unknown, crewDelay: { changed?: boolean } | nu
   return crewDelay?.changed ? 'DLA' : '';
 }
 
+export type CmpMsgPart = { crew: boolean; fpl: boolean; crewValue?: unknown; fplValue?: unknown } | null | undefined;
+/** Who reports an ATC change: 'crew' = Crewlist only (orange), 'both' = Crewlist and FPL VER agree (red),
+ *  'fpl' = FPL VER only (yellow). Per part (delay, aircraft); a Crewlist change FPL has not matched stays 'crew'. */
+export function cmpMsgSource(parts: { delay?: CmpMsgPart; aircraft?: CmpMsgPart }): '' | 'crew' | 'both' | 'fpl' {
+  const norm = (v: unknown) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const states = [parts.delay, parts.aircraft].flatMap(p => {
+    if (!p || (!p.crew && !p.fpl)) return [];
+    if (p.crew && p.fpl) { const a = norm(p.crewValue), b = norm(p.fplValue); return [!a || !b || a === b ? 'both' : 'crew']; }
+    return [p.crew ? 'crew' : 'fpl'];
+  });
+  if (!states.length) return '';
+  if (states.includes('crew')) return 'crew';
+  if (states.includes('fpl')) return 'fpl';
+  return 'both';
+}
+
 /** Aircraft-change memory is keyed by sector ID + callsign, so a delay that moves the FliteBrief STD keeps it.
  *  Older keys also carried the STD: accept one for the same sector within 24 h so existing memory survives. */
 export function cmpRegMemFind(store: Record<string, CmpRegMem | undefined> | null | undefined, id: unknown, callsign: unknown, std: unknown): { key: string; value: CmpRegMem } | null {
@@ -294,6 +310,7 @@ const cmpRegMemory = ${cmpRegMemory.toString()};
 const cmpRegOpen = ${cmpRegOpen.toString()};
 const cmpCrewDelayMin = ${cmpCrewDelayMin.toString()};
 const cmpDelayKind = ${cmpDelayKind.toString()};
+const cmpMsgSource = ${cmpMsgSource.toString()};
 const cmpRegMemFind = ${cmpRegMemFind.toString()};
 const cmpAttachMismatch = ${cmpAttachMismatch.toString()};
 const cmpReqKey = ${cmpReqKey.toString()};
@@ -695,19 +712,41 @@ function cmpMsgPaint(r){
   const acChg = (row && cmpAircraftChange(row.reg) && cmpRegOpen(mem, row.reg)) || (crewRow && cmpAircraftChange(crewRow.reg) && cmpRegOpen(mem, crewRow.reg)) || !!(liveRow && liveRow.reg.changed && cmpRegOpen(mem, liveRow.reg)) || !!(mem && !mem.done);
   const kind = cmpMsgKind(raw, !!acChg);
   if(!kind) return;
-  // After a settled aircraft change the key also carries the Crewlist ETD, so a further delay raises DLA again.
-  const ackKeyOf = (k, m) => "m|" + JSON.stringify([f.id, f.callsign, f.std, k, row && row.reg, crewRow && crewRow.reg, m || (liveRow && liveRow.reg.changed ? liveRow.reg : null)].concat(m && m.done ? [String(r.crew_etd || "")] : []));
-  const ackKey = ackKeyOf(kind, mem);
-  if(cmpAckHas(ackKey)) return;
+  // Source colour: Crewlist only = orange, Crewlist + FPL VER with the same value = red, FPL VER only = yellow.
+  const crewDelayRow = crewRow && crewRow.delay && crewRow.delay.changed ? crewRow.delay : null;
+  const fplDelayRow = /DLA/.test(fplRaw) ? ((row && row.delay) || {}) : null;
+  const hasDla = kind.indexOf("DLA") >= 0;
+  const crewAcNew = (crewRow && cmpAircraftChange(crewRow.reg) && cmpRegOpen(mem, crewRow.reg) && crewRow.reg.new) || (liveRow && liveRow.reg.changed && cmpRegOpen(mem, liveRow.reg) && liveRow.reg.new) || (mem && !mem.done && mem.new) || "";
+  const fplAc = /CHG/.test(fplRaw) || !!(row && cmpAircraftChange(row.reg) && cmpRegOpen(mem, row.reg));
+  const hasAc = kind.indexOf("CHG") === 0;
+  const msgSrc = cmpMsgSource({
+    delay: hasDla ? {crew: !!crewDelayRow, fpl: !!fplDelayRow, crewValue: crewDelayRow && crewDelayRow.to, fplValue: fplDelayRow && fplDelayRow.to} : null,
+    aircraft: hasAc ? {crew: !!crewAcNew, fpl: fplAc, crewValue: crewAcNew, fplValue: row && row.reg && row.reg.new} : null
+  });
+  // Ack names the change itself (kind, target aircraft, target ETD), never which source reported it,
+  // so a later FPL VER carrying the same delay/aircraft does not raise an acknowledged message again.
+  // Each source's value counts once: the same value from FPL VER keeps the key, a different one is a new change.
+  const ackNorm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const ackVals = list => [...new Set(list.map(ackNorm).filter(Boolean))].sort().join("+");
+  const delayTo = hasDla ? (ackVals([crewDelayRow && crewDelayRow.to, fplDelayRow && fplDelayRow.to]) || ackNorm(r.crew_etd)) : "";
+  const acTo = hasAc ? ackVals([crewAcNew, fplAc && row && row.reg && row.reg.new]) : "";
+  const ackKeyOf = k => "m2|" + JSON.stringify([f.id, f.callsign, k, k.indexOf("CHG") === 0 ? acTo : "", k.indexOf("DLA") >= 0 ? delayTo : ""]);
+  // Earlier Acks (before V 8.27) used the source rows themselves; keep honouring them.
+  const legacyKeyOf = (k, m) => "m|" + JSON.stringify([f.id, f.callsign, f.std, k, row && row.reg, crewRow && crewRow.reg, m || (liveRow && liveRow.reg.changed ? liveRow.reg : null)].concat(m && m.done ? [String(r.crew_etd || "")] : []));
+  const ackKey = ackKeyOf(kind);
+  if(cmpAckHas(ackKey) || cmpAckHas(legacyKeyOf(kind, mem))) return;
   const b = document.createElement("button"); b.type = "button"; b.className = "cmp-msg-quick";
+  b.dataset.msgSource = msgSrc;
   b.textContent = kind === "CHG A/C" ? "CHG" : kind;
   const newReg = (crewRow && cmpAircraftChange(crewRow.reg) && crewRow.reg.new) || (row && cmpAircraftChange(row.reg) && row.reg.new) || (mem && mem.new) || "";
   const aimsEv = cmpSyncEvidence(r, "aims"), aimsChk = aimsEv ? cmpSyncChecks.get(cmpSyncKey(aimsEv)) : null;
   const fbOk = kind.indexOf("CHG") === 0 && !(liveRow && liveRow.reg.changed) && cmpChgFbReady(g, newReg, !!(aimsChk && aimsChk.regOk));
   if(fbOk) b.classList.add("cmp-msg-ok");
+  else if(msgSrc) b.classList.add("cmp-msg-src-" + msgSrc);
   if(cmpAviOperation(kind) === "CHG" && !fbOk) b.dataset.msgBlocked = "1";
   b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem && !mem.done ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
-    + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "") + " · Bấm để soạn điện văn";
+    + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "")
+    + (msgSrc === "crew" ? " · Nguồn: Crewlist (FPL VER chưa đổi)" : msgSrc === "both" ? " · Nguồn: Crewlist + FPL VER" : msgSrc === "fpl" ? " · Nguồn: FPL VER (Crewlist không đổi)" : "") + " · Bấm để soạn điện văn";
   b.setAttribute("aria-label", "Soạn " + kind + " " + f.callsign);
   b.disabled = menu.disabled;
   b._cmpMessageOpen = channel => menu._cmpMessageOpen(kind, channel);
@@ -722,7 +761,7 @@ function cmpMsgPaint(r){
       cmpRegMemSave(memKey, settled);
       // The delay part of an acknowledged CHG DLA is acknowledged with it.
       const rest = cmpMsgKind(raw, false);
-      if(rest) cmpAckAdd(ackKeyOf(rest, settled));
+      if(rest) cmpAckAdd(ackKeyOf(rest));
     }
     cmpMsgPaint(r);
   };
@@ -887,6 +926,9 @@ function renderCompareTable(d, opts){`)
 .cmptbl .cmp-sync-action:focus-visible,.cmptbl .cmp-sync-pick:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .cmptbl .cmp-msg-quick{display:block;margin:0 auto 4px;min-width:70px;min-height:30px;padding:4px 10px;border:0;border-radius:7px;background:var(--red);color:#fff;font:800 12px/1.3 inherit;cursor:pointer}
 .cmptbl .cmp-msg-quick:disabled{opacity:.55}
+.cmptbl .cmp-msg-quick.cmp-msg-src-crew{background:#ea580c;color:#fff}
+.cmptbl .cmp-msg-quick.cmp-msg-src-both{background:var(--red);color:#fff}
+.cmptbl .cmp-msg-quick.cmp-msg-src-fpl{background:#facc15;color:#1f2937}
 .cmptbl .cmp-msg-quick.cmp-msg-ok{background:#16a34a;color:#fff}
 .cmptbl .cmp-two{display:flex;gap:4px;justify-content:center;align-items:center;margin:0 auto 4px;flex-wrap:nowrap}
 .cmptbl .cmp-two button{min-height:26px;padding:3px 8px;border-radius:6px;font:800 11px/1.2 inherit;cursor:pointer;white-space:nowrap}

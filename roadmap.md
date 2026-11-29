@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.27: màu nút điện văn theo nguồn — cam chỉ Crewlist đổi, đỏ khi FPL VER đổi cùng giờ/tàu, vàng chỉ FPL VER đổi (CHG đúng tàu vẫn xanh lá); Ack giữ khi FPL VER lên cùng giờ/tàu (user chọn). Kiểm thử đạt; chưa thử ca thật, chưa publish.
 - [x] V 8.26: DLA chỉ từ thay đổi giờ giữa hai bản Crewlist/FPL, không tự báo từ ETD trễ STD; 91 kiểm thử đạt, trang phục vụ đúng V 8.26; chưa publish.
 - [ ] V 8.26: xác nhận trên bảng chuyến thật của JACK — không cấp được phiên đăng nhập JACK; chưa kiểm tra ca thật.
 - [x] V 8.24: Flight Supervisor — Ack nút Đổi BF về xám bình thường (không xanh); Ack điện đổi tàu thì delay sau chỉ là DLA, không còn CHG DLA;

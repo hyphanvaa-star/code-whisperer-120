@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { cmpAircraftChange, cmpAviOperation, cmpChgFbReady, cmpDelayKind, cmpMsgKind, cmpRegMemFind, cmpRegMemory, cmpRegOpen, patchCmpSyncPage } from '../cmp_sync';
+import { cmpAircraftChange, cmpAviOperation, cmpChgFbReady, cmpDelayKind, cmpMsgKind, cmpMsgSource, cmpRegMemFind, cmpRegMemory, cmpRegOpen, patchCmpSyncPage } from '../cmp_sync';
 
 const patched = patchCmpSyncPage(readFileSync('src/tool/page.html', 'utf8'));
 const start = patched.indexOf('function cmpChgReady(r){');
@@ -14,7 +14,7 @@ function board() {
   const state = { flite: 'VN-A640', crew: 'VN-A668', delay: { changed: false, from: '', to: '' }, mem: {} as Record<string, unknown>, acks: new Set<string>() };
   const row: Row = { sector_id: 387, crew_std: '17:00', crew_etd: '17:00', reg_cmp: { verdict: 'x', excel: 'VN-A668', flite: 'VN-A640' } };
   document.body.innerHTML = '<table><tbody id="cmpBody"><tr><td data-cmp-msg-sid="387"><select class="cmp-message-select"><option value=""></option><option value="DLA">DLA</option><option value="CHG DLA">CHG DLA</option></select></td></tr></tbody></table>';
-  const deps: Record<string, unknown> = { cmpAircraftChange, cmpAviOperation, cmpChgFbReady, cmpDelayKind, cmpMsgKind, cmpRegMemFind, cmpRegMemory, cmpRegOpen,
+  const deps: Record<string, unknown> = { cmpAircraftChange, cmpAviOperation, cmpChgFbReady, cmpDelayKind, cmpMsgKind, cmpMsgSource, cmpRegMemFind, cmpRegMemory, cmpRegOpen,
     cmpActionFlight: () => ({ id: 387, callsign: 'VJC387', std: '2026-11-29T10:00:00Z' }),
     cmpSyncSources: { current: 'a.xlsx', fpl: [], crew: [state] }, xls: { file: 'a.xlsx' }, cmpSourceChange: (rows: unknown[]) => rows.length ? { delay: state.delay } : null,
     cmpLiveChange: () => ({ reg: state.flite === state.crew ? { changed: false } : { changed: true, old: state.flite, new: state.crew } }),
