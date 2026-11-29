@@ -371,3 +371,4 @@
 - [x] V 8.06: khung tên đầu trang theo bản nháp A (tấm đỏ phẳng, sọc vàng mảnh, hàng 2 cỡ 15, hàng 3 cỡ 13.5); xem 1900/1366 ngày/đêm đạt. Chưa publish.
 - [x] V 8.08: gỡ thông báo "Có bản mới ở tab/máy khác" ở Flight Planning; hàng nút Flight Planning thiết kế lại. Chưa publish.
 - [x] V 8.09: 4 hàng nút tab công cụ (Nạp / PIB-WX / FliteBrief / Khác) thiết kế lại. Chưa publish.
+- [x] V 8.15: TAF tự nạp mỗi 30 phút khi web đang mở (lỗi thì thử lại sau 5 phút); sửa lỗi bấm nút TAF báo "Internal s..." — nhật ký thay đổi TAF tự sinh phình ~40 MB làm máy chủ hết bộ nhớ, đã xoá và ngừng ghi. Chưa publish.

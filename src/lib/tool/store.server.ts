@@ -65,7 +65,8 @@ export async function setJson(ctx: Ctx, key: string, value: unknown): Promise<vo
   if (ADMIN_ONLY_KEYS.has(key)) { const e = adminOnlyError(key, await isAdmin(ctx)); if (e) throw new Error(e); }
   const layeredTeam = LAYERED_KEYS.has(key) && !PERSONAL_KEYS.has(key);
   const target = settingsTarget(key, layeredTeam ? await isAdmin(ctx) : false, ctx.userId);
-  const track = !/^(ofp\.|excel\.current|aip_sup|owa_|fb_|omni_|chg:|.*token|.*session|.*cookie)/i.test(target);
+  // Machine-refreshed caches are never diffed: their history grew to tens of MB and exhausted server memory.
+  const track = !/^(ofp\.|excel\.current|aip_sup|aip_enr|owa_|fb_|omni_|omni\.cache|opscore\.snapshot|jetplan\.|wx\.|chg:|.*token|.*session|.*cookie)/i.test(target);
   const prev = track ? (await rawGet(ctx, target).catch(() => ({ value: null }))).value : null;
   const { error } = await ctx.supabase.from("app_settings").upsert({
     key: target,

@@ -2,6 +2,7 @@ import type { Jobs, Routes } from "../types";
 import { getJson, setJson, putFile, listFiles } from "../store.server";
 import { fetchLatest, type TafSnapshot } from "../port/taf";
 import { fetchAwcTafs, fetchAwcMetars, mergeAwc } from "../port/taf_awc";
+import { tafReusable } from "../port/taf_auto";
 import { jobId } from "../jobs";
 import {
   download as metwxDownload,
@@ -81,8 +82,55 @@ async function fillFromAwc(info: TafSnapshot) {
   return summary;
 }
 
+type TafSummary = Pick<TafCache, "count" | "active" | "datetime" | "slots" | "fetched_at" | "awc">;
+
+/** Only the header fields of the saved snapshot — the TAF bodies stay in the database. */
+async function tafSummary(ctx: Ctx): Promise<TafSummary | null> {
+  const { data, error } = await ctx.supabase
+    .from("app_settings")
+    .select("n:value->count,act:value->active,dt:value->>datetime,slots:value->slots,at:value->>fetched_at,awc:value->awc")
+    .eq("key", CACHE_KEY)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const row = data as Record<string, unknown> | null;
+  if (!row || !row["at"]) return null;
+  const summary: TafSummary = {
+    count: Number(row["n"]) || 0,
+    datetime: String(row["dt"] ?? ""),
+    fetched_at: String(row["at"]),
+    slots: Array.isArray(row["slots"]) ? (row["slots"] as string[]) : [],
+  };
+  if (row["act"] != null) summary.active = Number(row["act"]) || 0;
+  if (row["awc"]) summary.awc = row["awc"] as NonNullable<TafCache["awc"]>;
+  return summary;
+}
+
+type RefreshOut = Record<string, unknown>;
+/** One station download per server instance at a time; later callers share its result. */
+let refreshing: Promise<RefreshOut> | null = null;
+
+async function downloadTaf(ctx: Ctx): Promise<RefreshOut> {
+  const info: TafSnapshot = await fetchLatest();
+  if (!info.count) return { error: `Đài TAF (${info.source}) không trả bản TAF nào — thử lại sau ít phút.` };
+  const awc = await fillFromAwc(info);
+  await setJson(ctx, CACHE_KEY, info);
+  return {
+    ok: true,
+    count: info.count ?? 0,
+    active: info.active ?? 0,
+    datetime: info.datetime ?? "",
+    slots: info.slots ?? [],
+    fetched_at: info.fetched_at ?? null,
+    awc,
+  };
+}
+
 export const routes: Routes = {
   "GET /api/taf/status": async (ctx) => {
+    const s = await tafSummary(ctx).catch(() => null);
+    if (s && s.active != null) {
+      return { count: s.count, active: s.active, datetime: s.datetime, fetched_at: s.fetched_at, awc: s.awc ?? null };
+    }
     const data = await getJson<TafCache>(ctx, CACHE_KEY, emptyCache());
     const tafs = data.tafs || {};
     return {
@@ -96,21 +144,16 @@ export const routes: Routes = {
     };
   },
 
+  // ?auto=1: lượt tự nạp định kỳ. Bộ TAF vừa được tải (bởi tab/người khác) thì trả lại luôn.
   "GET /api/taf/refresh": async (ctx) => {
     try {
-      const info: TafSnapshot = await fetchLatest();
-      if (!info.count) return { error: `Đài TAF (${info.source}) không trả bản TAF nào — thử lại sau ít phút.` };
-      const awc = await fillFromAwc(info);
-      await setJson(ctx, CACHE_KEY, info);
-      return {
-        ok: true,
-        count: info.count ?? 0,
-        active: info.active ?? 0,
-        datetime: info.datetime ?? "",
-        slots: info.slots ?? [],
-        fetched_at: info.fetched_at ?? null,
-        awc,
-      };
+      const auto = ctx.params.get("auto") === "1";
+      const saved = await tafSummary(ctx).catch(() => null);
+      if (saved && saved.active != null && tafReusable(saved.fetched_at, Date.now(), auto)) {
+        return { ok: true, reused: true, count: saved.count, active: saved.active, datetime: saved.datetime, slots: saved.slots ?? [], fetched_at: saved.fetched_at, awc: saved.awc ?? null };
+      }
+      if (!refreshing) refreshing = downloadTaf(ctx).finally(() => { refreshing = null; });
+      return await refreshing;
     } catch (exc) {
       return { error: (exc as Error)?.message ?? String(exc) };
     }
