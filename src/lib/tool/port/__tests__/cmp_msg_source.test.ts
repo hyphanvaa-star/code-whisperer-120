@@ -27,7 +27,7 @@ function board() {
   const button = () => document.querySelector<HTMLButtonElement & { _cmpAck: () => void }>('.cmp-msg-quick');
   const render = () => { sources.crew = state.crew ? [state.crew] : []; sources.fpl = state.fpl ? [state.fpl] : []; paint(row); const b = button(); return b ? b.textContent + ' ' + (b.dataset['msgSource'] ?? '') : ''; };
   const delay = (to: string, kind = 'DLA'): Diff => ({ ...noDiff(), delay: { changed: true, from: '20:25', to }, atc: { kind } });
-  return { state, render, delay, button, ack: () => { const b = button(); if (!b) throw new Error('Missing pending message'); b._cmpAck(); } };
+  return { state, row, render, delay, button, ack: () => { const b = button(); if (!b) throw new Error('Missing pending message'); b._cmpAck(); } };
 }
 
 describe('ATC message colour follows which version reported the change', () => {
@@ -53,6 +53,35 @@ describe('ATC message colour follows which version reported the change', () => {
     b.state.fpl = b.delay('21:00');
     expect(b.render()).toBe('DLA fpl');
     expect(b.button()?.classList.contains('cmp-msg-src-fpl')).toBe(true);
+  });
+
+  it('VJC253: FPL ETD 22:55 matches current Crewlist after unchanged revisions → both sources', () => {
+    const b = board();
+    b.row.crew_std = '21:55';
+    b.row.crew_etd = '22:55';
+    b.state.crew = noDiff();
+    b.state.fpl = b.delay('22:55');
+    expect(b.render()).toBe('DLA both');
+  });
+
+  it('current Crewlist aircraft matches a new FPL aircraft without a latest Crewlist diff → both sources', () => {
+    const b = board();
+    b.state.crew = noDiff();
+    b.state.fpl = { ...noDiff(), reg: { changed: true, old: 'VN-A668', new: 'VN-A640' }, atc: { kind: 'CHG' } };
+    expect(b.render()).toBe('CHG both');
+  });
+
+  it('Ack survives intervening unchanged Crewlist revisions before FPL confirms the same ETD', () => {
+    const b = board();
+    b.row.crew_etd = '22:55';
+    b.state.crew = b.delay('22:55');
+    b.render();
+    b.ack();
+    b.state.crew = noDiff();
+    b.state.fpl = b.delay('22:55');
+    expect(b.render()).toBe('');
+    b.state.fpl = b.delay('23:15');
+    expect(b.render()).toBe('DLA fpl');
   });
 
   it('FPL VER with a different ETD than the Crewlist is not a confirmation → stays orange', () => {
@@ -90,6 +119,10 @@ describe('ATC message colour follows which version reported the change', () => {
 });
 
 describe('cmpMsgSource', () => {
+  it('missing current Crewlist or missing FPL target cannot confirm agreement', () => {
+    expect(cmpMsgSource({ delay: { crew: false, fpl: true, crewCurrentValue: '', fplValue: '22:55' } })).toBe('fpl');
+    expect(cmpMsgSource({ delay: { crew: false, fpl: true, crewCurrentValue: '22:55', fplValue: '' } })).toBe('fpl');
+  });
   it('a delay confirmed by both sources but an aircraft change only in the Crewlist stays orange', () => {
     expect(cmpMsgSource({ delay: { crew: true, fpl: true, crewValue: '21:00', fplValue: '21:00' }, aircraft: { crew: true, fpl: false } })).toBe('crew');
   });

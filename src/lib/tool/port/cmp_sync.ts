@@ -83,7 +83,7 @@ export function cmpDelayKind(raw: unknown, crewDelay: { changed?: boolean } | nu
   return crewDelay?.changed ? 'DLA' : '';
 }
 
-export type CmpMsgPart = { crew: boolean; fpl: boolean; crewValue?: unknown; fplValue?: unknown } | null | undefined;
+export type CmpMsgPart = { crew: boolean; fpl: boolean; crewValue?: unknown; fplValue?: unknown; crewCurrentValue?: unknown } | null | undefined;
 /** Who reports an ATC change: 'crew' = Crewlist only (orange), 'both' = Crewlist and FPL VER agree (red),
  *  'fpl' = FPL VER only (yellow). Per part (delay, aircraft); a Crewlist change FPL has not matched stays 'crew'. */
 export function cmpMsgSource(parts: { delay?: CmpMsgPart; aircraft?: CmpMsgPart }): '' | 'crew' | 'both' | 'fpl' {
@@ -91,7 +91,11 @@ export function cmpMsgSource(parts: { delay?: CmpMsgPart; aircraft?: CmpMsgPart 
   const states = [parts.delay, parts.aircraft].flatMap(p => {
     if (!p || (!p.crew && !p.fpl)) return [];
     if (p.crew && p.fpl) { const a = norm(p.crewValue), b = norm(p.fplValue); return [!a || !b || a === b ? 'both' : 'crew']; }
-    return [p.crew ? 'crew' : 'fpl'];
+    if (p.fpl) {
+      const current = norm(p.crewCurrentValue), target = norm(p.fplValue);
+      return [current && target && current === target ? 'both' : 'fpl'];
+    }
+    return ['crew'];
   });
   if (!states.length) return '';
   if (states.includes('crew')) return 'crew';
@@ -722,8 +726,8 @@ function cmpMsgPaint(r){
   const fplAc = /CHG/.test(fplRaw) || !!(row && cmpAircraftChange(row.reg) && cmpRegOpen(mem, row.reg));
   const hasAc = kind.indexOf("CHG") === 0;
   const msgSrc = cmpMsgSource({
-    delay: hasDla ? {crew: !!crewDelayRow, fpl: !!fplDelayRow, crewValue: crewDelayRow && crewDelayRow.to, fplValue: fplDelayRow && fplDelayRow.to} : null,
-    aircraft: hasAc ? {crew: !!crewAcNew, fpl: fplAc, crewValue: crewAcNew, fplValue: row && row.reg && row.reg.new} : null
+    delay: hasDla ? {crew: !!crewDelayRow, fpl: !!fplDelayRow, crewValue: crewDelayRow && crewDelayRow.to, fplValue: fplDelayRow && fplDelayRow.to, crewCurrentValue: r.crew_etd} : null,
+    aircraft: hasAc ? {crew: !!crewAcNew, fpl: fplAc, crewValue: crewAcNew, fplValue: row && row.reg && row.reg.new, crewCurrentValue: g && g.excel} : null
   });
   // Ack names the change itself (kind, target aircraft, target ETD), never which source reported it,
   // so a later FPL VER carrying the same delay/aircraft does not raise an acknowledged message again.
@@ -757,8 +761,9 @@ function cmpMsgPaint(r){
     else if(!(diff.delay && diff.delay.changed) && !cmpAircraftChange(diff.reg)) lines.push("Giờ/tàu không đổi trong cặp bản đang xét.");
     return lines.join("\\n");
   };
-  const colourReason = msgSrc === "both" ? "Đỏ: hai nguồn cùng đổi đến giá trị này." : msgSrc === "crew" ? "Cam nhạt: Crewlist đổi, FPL VER chưa xác nhận cùng giá trị." : "Vàng: chỉ FPL VER có thay đổi trong cặp bản đang xét.";
+  const colourReason = msgSrc === "both" ? "Đỏ: FPL VER đổi khớp Crewlist hiện tại, kể cả Crewlist đã đổi từ bản trước." : msgSrc === "crew" ? "Cam nhạt: Crewlist đổi, FPL VER chưa xác nhận cùng giá trị." : "Vàng: FPL VER đổi, chưa khớp giá trị Crewlist hiện tại.";
   const details = [sourceDetail("CREWLIST", cmpSyncSources.crewOld, cmpSyncSources.crewFile || (xls && xls.file), crewRow), sourceDetail("FPL VER", cmpSyncSources.fplOld, cmpSyncSources.fplFile, row), colourReason];
+  details[0] += "\\nHiện tại: ETD " + (r.crew_etd || "—") + " · Tàu " + ((g && g.excel) || "—");
   if(liveRow && liveRow.reg.changed) details.push("Crewlist khác FliteBrief: " + liveRow.reg.old + " → " + liveRow.reg.new);
   else if(mem && !mem.done) details.push("Đổi tàu đã ghi nhận, chưa Ack: " + mem.old + " → " + mem.new);
   if(hasAc) details.push(fbOk ? "FliteBrief đã đúng tàu Crewlist — được gửi CHG." : "Chờ FliteBrief đúng tàu Crewlist mới gửi CHG.");

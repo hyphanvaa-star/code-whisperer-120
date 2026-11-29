@@ -67,8 +67,8 @@
 }
 
 :root {
-  --cmp-message-crew-paper: oklch(0.9 0.08 65);
-  --cmp-message-crew-ink: oklch(0.36 0.075 50);
+  --cmp-message-crew-paper: oklch(0.79 0.16 60);
+  --cmp-message-crew-ink: oklch(0.29 0.05 45);
   --cmp-message-hover-ink: oklch(0.96 0.006 250);
   --cmp-message-hover-muted: oklch(0.76 0.015 250);
   --cmp-message-hover-line: oklch(0.96 0.006 250 / 0.18);

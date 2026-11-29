@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.30: FPL VER đổi khớp giờ/tàu Crewlist hiện tại thì đỏ dù các Crewlist gần nhất không đổi; giữ Ack và điều kiện CHG xanh lá. 44 kiểm thử đạt; bảng mẫu trong trình duyệt xác nhận cam → đỏ → Ack ẩn. Phiên thử bị đưa về đăng nhập, chưa kiểm tra chuyến thật JACK; chưa publish.
+- [x] V 8.30: tăng độ đậm và sáng màu cam điện văn theo yêu cầu mới; đã xem nút phục vụ thực trong bảng mẫu.
 - [x] V 8.29: thiết kế bảng thông tin điện văn theo LIMIT, hai thẻ Crewlist/FPL và giá trị thay đổi nổi bật; không đổi màu nguồn hoặc Ack. 25 kiểm thử đạt, đã xem bảng mẫu trong trình duyệt; chưa thử phiên JACK, chưa publish.
 - [x] V 8.28: điện văn rê chuột hiện cặp Crewlist/FPL và giờ/tàu trước → sau; màu cam nhạt, giữ cách tính màu theo cặp đang xét. 49 kiểm thử đạt, khung thông tin thật đã thử bằng dữ liệu mẫu; chưa kiểm tra chuyến thật JACK vì không cấp được phiên, chưa publish.
 - [x] V 8.27: màu nút điện văn theo nguồn — cam chỉ Crewlist đổi, đỏ khi FPL VER đổi cùng giờ/tàu, vàng chỉ FPL VER đổi (CHG đúng tàu vẫn xanh lá); Ack giữ khi FPL VER lên cùng giờ/tàu (user chọn). Kiểm thử đạt; chưa thử ca thật, chưa publish.
