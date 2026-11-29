@@ -923,8 +923,61 @@ function renderCompareTable(d, opts){`)
     .replace('      b.classList.add("done");\n    }catch(e){ alert("REQ lỗi: " + e.message); }', '      b.classList.add("done");\n      if(onReqDone) onReqDone();\n    }catch(e){ alert("REQ lỗi: " + e.message); }')
     .replace('function cmpRegRepaint(){', 'function cmpRegRepaint(){\n  cmpSyncRepaint();')
     .replace('  td.title = "FPL: "', '  cmpSyncPaint(r, "fpl");\n  td.title = "FPL: "')
+    .replace('function showTip(ev, meta, text){', `
+function cmpMessageHover(ev, meta, text){
+  const el = tafTipEl(); el.classList.remove("pcr-wide"); el.textContent = "";
+  const mk = (tag, cls, value, parent) => {const n=document.createElement(tag);n.className=cls;if(value)n.textContent=value;(parent || el).appendChild(n);return n;};
+  const root = mk("div", "cmp-message-pop");
+  const top = mk("div", "cmp-message-pop-top", "", root);
+  mk("span", "cmp-message-pop-label", "ĐIỆN VĂN", top);
+  mk("span", "cmp-message-pop-flight", meta, top);
+  const blocks = String(text || "").split("\\n\\n");
+  for(const block of blocks){
+    const lines = block.split("\\n");
+    const label = lines.shift();
+    if(label !== "CREWLIST" && label !== "FPL VER") continue;
+    const type = label === "CREWLIST" ? "crew" : "fpl";
+    const card = mk("section", "cmp-message-pop-card " + type, "", root);
+    const head = mk("div", "cmp-message-pop-row", "", card);
+    mk("span", "cmp-message-pop-icon", type === "crew" ? "▦" : "▤", head);
+    mk("span", "cmp-message-pop-source", label, head);
+    const changed = lines.some(line => line.startsWith("ETD:") || line.startsWith("Tàu:"));
+    mk("span", "cmp-message-pop-state", changed ? "CÓ THAY ĐỔI" : "CHƯA CÓ THAY ĐỔI", head);
+    for(const line of lines){
+      const colon = line.indexOf(":");
+      if(colon >= 0){
+        const key=line.slice(0,colon), value=line.slice(colon+1).trim();
+        const row=mk("div", "cmp-message-pop-field" + (key === "ETD" || key === "Tàu" ? " change" : ""), "", card);
+        mk("span", "cmp-message-pop-key", key, row);
+        mk("span", "cmp-message-pop-value", value, row);
+      }else mk("div", "cmp-message-pop-note", line, card);
+    }
+  }
+  const footer = mk("div", "cmp-message-pop-footer", "", root);
+  for(const block of blocks.filter(block => !block.startsWith("CREWLIST\\n") && !block.startsWith("FPL VER\\n"))) mk("div", "cmp-message-pop-note", block, footer);
+  el.classList.add("show"); moveTafTip(ev);
+}
+function showTip(ev, meta, text){
+  if(ev && ev.target && ev.target.closest && ev.target.closest(".cmp-msg-quick")) return cmpMessageHover(ev, meta, text);`)
     .replace('</head>', `<style>
 :root{${messageTokens}}
+.taf-tip .cmp-message-pop{display:flex;flex-direction:column;gap:10px;width:min(540px,calc(100vw - 56px));white-space:normal;font-family:var(--x-sans,system-ui,sans-serif);color:var(--cmp-message-hover-ink);letter-spacing:0}
+.taf-tip .cmp-message-pop-top{display:flex;align-items:center;gap:12px;padding:0 0 10px;border-bottom:1px solid var(--cmp-message-hover-line)}
+.taf-tip .cmp-message-pop-label{font-size:11px;font-weight:800;color:var(--cmp-message-hover-muted)}
+.taf-tip .cmp-message-pop-flight{font-size:17px;font-weight:800;margin-left:auto}
+.taf-tip .cmp-message-pop-card{--msg-accent:var(--cmp-message-hover-crew);padding:12px 14px;border:1px solid color-mix(in oklch,var(--msg-accent) 55%,transparent);border-left:4px solid var(--msg-accent);border-radius:8px;background:color-mix(in oklch,var(--msg-accent) 9%,transparent)}
+.taf-tip .cmp-message-pop-card.fpl{--msg-accent:var(--cmp-message-hover-fpl)}
+.taf-tip .cmp-message-pop-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.taf-tip .cmp-message-pop-icon{font-size:20px;color:var(--msg-accent);line-height:1}
+.taf-tip .cmp-message-pop-source{font-size:15px;font-weight:800}
+.taf-tip .cmp-message-pop-state{margin-left:auto;padding:3px 7px;border-radius:5px;background:var(--msg-accent);color:var(--cmp-message-crew-ink);font-size:10px;font-weight:800;line-height:1.4}
+.taf-tip .cmp-message-pop-field{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:5px 0;align-items:start;font-size:13px;line-height:1.45}
+.taf-tip .cmp-message-pop-key{color:var(--cmp-message-hover-muted);font-size:12px}
+.taf-tip .cmp-message-pop-value{overflow-wrap:anywhere;font-weight:600}
+.taf-tip .cmp-message-pop-field.change{margin-top:6px;padding:8px;border-radius:6px;background:var(--cmp-message-hover-surface)}
+.taf-tip .change .cmp-message-pop-value{font-size:16px;color:var(--msg-accent);font-weight:800}
+.taf-tip .cmp-message-pop-note{font-size:12px;line-height:1.5;color:var(--cmp-message-hover-muted);overflow-wrap:anywhere}
+.taf-tip .cmp-message-pop-footer{display:flex;flex-direction:column;gap:5px;padding-top:4px}
 .cmptbl .cmp-cfp-req{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 8px;box-sizing:border-box;border:2px solid var(--red)!important;border-radius:999px;background:var(--panel)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important;font:inherit;font-weight:800;letter-spacing:0;cursor:pointer;animation:cmpReqPulse 1.4s ease-in-out infinite}
 .cmptbl .cmp-cfp-req:focus-visible{outline:2px solid var(--red);outline-offset:4px}
 .cmptbl .cmp-cfp-req:disabled{cursor:wait;animation:none;opacity:.65}
