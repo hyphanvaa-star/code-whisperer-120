@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.22: đọc mét đúng sang feet, giữ AGL khác FL/AMSL; khi thiếu cao độ địa hình không bỏ vùng AGL chỉ vì FL cao hơn số quy đổi; polygon/line giữ đúng điểm tiếp cận. Kiểm thử NOTAM và nhãn trang phục vụ đạt; chưa publish.
+- [ ] V 8.22: xác nhận NOTAM A4664/26 trên chuyến thật của JACK — không cấp được phiên JACK; tài khoản thử không vào được bảng khai thác.
 - [x] V 8.21: bật lại AviWeb riêng cho Admin; khóa tài khoản thường ở nút, yêu cầu và lệnh chạy; giữ AMHS và điều kiện CHG đúng tàu. 94 kiểm thử đạt; 40 script trang phục vụ hợp lệ, nút mở/khóa đúng trong khung trình duyệt với phản hồi quyền mô phỏng; chưa publish.
 - [ ] V 8.21: xác nhận AviWeb trong phiên Admin thật — không cấp được phiên JACK; tài khoản thử bị chuyển về đăng nhập, chưa gửi điện khai thác thật.
 - [x] V 8.20: NOTAM chỉ cấm alternate không báo đóng sân cho DEP/ARR; ALT/RALT/TALT cảnh báo riêng đúng khung giờ. 320 kiểm thử NOTAM đạt, trang phục vụ phân loại C0664/26 đúng và 42 script hợp lệ; chưa thử ca thật của JACK vì không cấp được phiên đăng nhập, chưa publish.

@@ -1,4 +1,5 @@
 import { enrIdsInText, enrGeoms } from "./aip_enr_catalog";
+import { altitudeBand, altitudeAgl } from "./notam_altitude";
 import { parseEetFirTimes, flightAirfields as tuneAirfields } from "./notam_check_tune";
 import AIP_CATALOG from "./aip_catalog.json";
 // Port of notam_track.py — đối chiếu NOTAM 24H với track KML: toạ độ, FL, FIR, giờ.
@@ -109,8 +110,6 @@ const _BRG_DIST =
 const _DIST_BRG =
   /(?:DIST(?:ANCE)?)\s*(\d+(?:\.\d+)?)\s*(NM|KM)?.{0,40}?(?:FM|FROM)\s+([A-Z]{2,5}).{0,50}?(?:BRG|BEARING|RDL|RADIAL)\s*(\d{1,3})/is;
 const _RDL_SLASH = /(?:RDL|RADIAL)\s*(\d{1,3})\s*\/\s*(\d+(?:\.\d+)?)\s*(NM|KM)?\s+(?:FM\s+|FROM\s+)?([A-Z]{2,5})/i;
-const _FL = /FL\s*(\d{2,3})/i;
-const _FT = /(\d{3,5})\s*FT\b/i;
 const _ICAO_CC =
   "(?:RK|RJ|RO|RP|RC|VV|WM|WS|WB|WI|WA|VT|VH|VG|VE|VA|VO|VI|ZG|ZB|ZH|ZL|ZY|ZJ|ZS|ZW|ZK)";
 const _ICAO_DRP = new RegExp(`\\b(${_ICAO_CC})\\s*[-/]?\\s*\\(?\\s*([DRP])\\s*\\)?\\s*[-/]?\\s*(\\d{1,4}[A-Z]?)(?:\\s*/\\s*(\\d{1,4}[A-Z]?))?\\b`, "gi");
@@ -617,28 +616,8 @@ function notamGeomsText(notam: Notam): Geom[] {
   return [];
 }
 
-function ftOf(raw: unknown, def: number | null = null): number | null {
-  const text = String(raw ?? "").trim().toUpperCase();
-  if (!text || ["UNL", "UNLIM", "UNLIMITED", "PERM"].includes(text)) return def;
-  if (["SFC", "GND", "GROUND", "MSL"].includes(text)) return 0;
-  const fl = _FL.exec(text);
-  if (fl) return parseInt(fl[1]!, 10) * 100;
-  const ft = _FT.exec(text);
-  if (ft) return parseInt(ft[1]!, 10);
-  const digits = text.replace(/\D/g, "");
-  if (digits) { const val = parseInt(digits, 10); return val < 1000 ? val * 100 : val; }
-  return def;
-}
-
 export function notamAltBand(notam: Notam): [number, number] {
-  let lo: number | null = null, hi: number | null = null;
-  const fFt = ftOf(notam.f_field);
-  const gFt = ftOf(notam.g_field);
-  if (fFt !== null) lo = fFt;
-  if (gFt !== null) hi = gFt;
-  if (lo === null && notam.lower != null && notam.lower !== "") { const n = Number(notam.lower); if (!Number.isNaN(n)) lo = n * 100; }
-  if (hi === null && notam.upper != null && notam.upper !== "") { const n = Number(notam.upper); if (!Number.isNaN(n)) hi = n * 100; }
-  return [lo ?? 0, hi ?? 99999];
+  return altitudeBand(notam);
 }
 
 export function flOverlap(flFt: number, lo: number, hi: number, padFt = 500): boolean {
@@ -836,9 +815,9 @@ export function geomTrackNear(geom: Geom, points: TrackPoint[]): Near {
     let b = best;
     for (let i = 0; i < ring.length - 1; i++) {
       const a = ring[i]!, c = ring[i + 1]!;
-      for (const pt of points) {
+      for (const [idx, pt] of points.entries()) {
         const d = segNm(pt.lat, pt.lon, a, c);
-        if (b.dist_nm === null || d < b.dist_nm) b = { dist_nm: d, idx: 0, fl_ft: pt.fl_ft || 0, ete_min: pt.ete_min || 0, name: pt.name || "" };
+        if (b.dist_nm === null || d < b.dist_nm) b = { dist_nm: d, idx, fl_ft: pt.fl_ft || 0, ete_min: pt.ete_min || 0, name: pt.name || "" };
       }
     }
     for (const [lat, lon] of ring) {
@@ -848,8 +827,8 @@ export function geomTrackNear(geom: Geom, points: TrackPoint[]): Near {
     return b;
   }
   if (ring.length < 3) return best;
-  for (const pt of points) {
-    if (inside(pt.lat, pt.lon, ring)) return { dist_nm: 0, idx: 0, fl_ft: pt.fl_ft || 0, ete_min: pt.ete_min || 0, name: pt.name || "" };
+  for (const [idx, pt] of points.entries()) {
+    if (inside(pt.lat, pt.lon, ring)) return { dist_nm: 0, idx, fl_ft: pt.fl_ft || 0, ete_min: pt.ete_min || 0, name: pt.name || "" };
   }
   let b = best;
   for (const [lat, lon] of ring) {
@@ -885,7 +864,7 @@ export function namedRouteLive(
     const when = pointTime(flight, p.ete_min || 0);
     if (!notamOverlapsEta(notam, when, padH) || !notamDActiveNear(notam, when, padH)) return false;
     const fl = Number(p.fl_ft) || 0;
-    return !(own.length && fl && top < 90000 && fl > top + altBufFt);
+    return !(own.length && fl && !altitudeAgl(notam) && top < 90000 && fl > top + altBufFt);
   });
 }
 
@@ -1023,6 +1002,7 @@ function hitsFor(
       subject: notam.subject ?? "", condition: notam.condition ?? "",
       text: notam.text ?? notam.e_field ?? "", summary: eTxt.slice(0, 220),
       lat, lon, radius_nm: radius, fl_lo: gLo, fl_hi: gHi, fl_ft: flFt,
+      altitude_ref: altitudeAgl(notam) ? "AGL" : "AMSL",
       dist_nm: dist,
       impact: geom.shape === "dot" && src === "e-field" ? "point" : geom.shape === "dot" ? "dot" : flFt && !flOk ? "ref" : "hot",
       source: src, ete_min: eteMin, wpt, reasons,

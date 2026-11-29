@@ -306,7 +306,7 @@ export function verdictOf(
   namedGate?: (n: N, named: string[]) => boolean,
 ): Verdict {
   // Route hits only count when the aircraft crosses inside B–C/D (eta_ok) and below ceiling + buffer.
-  const flBad = (h: N) => { const f = Number(h.fl_ft) || 0, top = Number(h.fl_hi); return !!f && Number.isFinite(top) && top < 90000 && f > top + altBufFt; };
+  const flBad = (h: N) => { const f = Number(h.fl_ft) || 0, top = Number(h.fl_hi); return h.altitude_ref !== "AGL" && !!f && Number.isFinite(top) && top < 90000 && f > top + altBufFt; };
   const liveHit = (h: N) => h.eta_ok !== false && !flBad(h);
   const cs = str(flight.callsign).trim().toUpperCase(),
     ctx = buildTuneCtx(flight, ofpText),

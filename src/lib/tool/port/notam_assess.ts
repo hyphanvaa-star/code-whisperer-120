@@ -7,6 +7,7 @@
 // is never reversed by a later one.
 import { rwyClosedText } from "./rwy_closed";
 import { alternateUnavailable, aerodromeClosed } from "./ad_availability";
+import { altitudeAgl } from "./notam_altitude";
 import { notamGeoms as notamGeomsRaw, notamAltBand, geomTrackNear, qCoordsOf, type Notam, type TrackPoint } from "./notam_track";
 import { parseNotamWhen, normIcao } from "./notam_check";
 import { atsSegmentList, coordOnTrack, segCoord } from "./ats_segment_coord";
@@ -848,7 +849,7 @@ function notamBand(n: Notam): [number, number] | null {
     const ft = [...E.matchAll(/(\d{2,5})\s*FT\s*(?:AMSL|MSL)/g)].map((m) => +m[1]!);
     if (ft.length) return [0, Math.ceil(Math.max(...ft) / 100)];
   }
-  const has = [n.f_field, n.g_field, n.lower, n.upper].some((v) => v !== undefined && v !== null && String(v).trim() !== "");
+  const has = [n.f_field, n.g_field, n.lower, n.upper].some((v) => v !== undefined && v !== null && String(v).trim() !== "") || /\b[FG]\)/i.test(String(n.text ?? ""));
   if (!has) return null;
   const [lo, hi] = notamAltBand(n);
   return [Math.floor(lo / 100), Math.ceil(hi / 100)];
@@ -962,7 +963,8 @@ function assessSpatial(n: Notam, code: string, kind: string, f: AssessFlight, cf
     const fr = sp.flRange ?? (sp.fl !== undefined && sp.fl !== null ? [sp.fl, sp.fl] as [number, number] : null);
     const firKeys = Object.keys(f.firs);
     const firCode = qfir || normIcao(code);
-    if (kind === "FIR" && band && band[1] < 100 && firKeys.length > 2 && firKeys.indexOf(firCode) > 0 && firKeys.indexOf(firCode) < firKeys.length - 1) {
+    const agl = altitudeAgl(n);
+    if (kind === "FIR" && !agl && band && band[1] < 100 && firKeys.length > 2 && firKeys.indexOf(firCode) > 0 && firKeys.indexOf(firCode) < firKeys.length - 1) {
       // Climb/descent can cross a neighbouring FIR below FL100: only areas far from DEP/ARR are dropped.
       const dPort = lowEnroutePortDistNm(n, f);
       const keepNm = Number.isFinite(Number(cfg.enroute_low_port_nm)) ? Number(cfg.enroute_low_port_nm) : ENROUTE_LOW_PORT_NM;
@@ -979,7 +981,14 @@ function assessSpatial(n: Notam, code: string, kind: string, f: AssessFlight, cf
     const lo = band[1] >= 900 ? band[0] : Math.max(0, band[0] - pad);
     const hi = band[1] >= 900 ? band[1] : band[1] + pad;
     const padTxt = pad && band[1] < 900 ? ` (buffer ±${pad * 100}ft → FL${lo}–FL${hi})` : "";
+    if (agl) reasons.push(`Trần ${String(n.g_field || "AGL")} tính từ mặt đất; số ft quy đổi không phải FL/AMSL, cần chú ý khi leo/hạ hoặc tiếp cận.`);
     if (!(lo <= fr[1] && fr[0] <= hi)) {
+      // AGL and FL have different datums: without terrain height, being above the
+      // numeric conversion is not evidence that the aircraft clears the area.
+      if (agl) {
+        reasons.push("Chưa có cao độ địa hình để đổi trần AGL sang AMSL — cần kiểm tra tay, không kết luận NO IMPACT theo cao độ.");
+        return out("NEED MANUAL CHECK", sp.type);
+      }
       const bufTxt = pad && band[1] < 900 ? ` (đã tính buffer ${pad * 100} ft)` : "";
       reasons.push(fr[0] > hi
         ? `Trần NOTAM FL${String(band[1]).padStart(3, "0")} thấp hơn mực bay FL${fr[0]}${bufTxt}.`
