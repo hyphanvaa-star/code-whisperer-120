@@ -1,4 +1,5 @@
 import { cmpCrewPair } from './revision_baseline';
+import styles from '@/styles.css?raw';
 
 type ChangeRow = { sector_id?: unknown; fb_std?: unknown; ops_ok?: boolean; reg?: { changed?: boolean; old?: unknown; new?: unknown }; crew?: { changed?: boolean; raw_old?: unknown; raw_new?: unknown; out?: string[]; in?: string[] } };
 
@@ -223,6 +224,7 @@ export function cmpSwapReport(lines: Array<{ text?: unknown; cls?: unknown }>, e
 }
 
 export function patchCmpSyncPage(html: string): string {
+  const messageTokens = (styles.match(/^  --cmp-message-[^\n]+/gm) || []).join('\n');
   return html.replace(/async function applyFplVer\(ver\)\{[\s\S]*?(?=\nfunction setOwaState)/, `async function applyFplVer(ver){
   const old = String(ver && ver.old || ""), neu = String(ver && ver.new || "");
   if(!neu) return;
@@ -747,6 +749,22 @@ function cmpMsgPaint(r){
   b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem && !mem.done ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
     + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "")
     + (msgSrc === "crew" ? " · Nguồn: Crewlist (FPL VER chưa đổi)" : msgSrc === "both" ? " · Nguồn: Crewlist + FPL VER" : msgSrc === "fpl" ? " · Nguồn: FPL VER (Crewlist không đổi)" : "") + " · Bấm để soạn điện văn";
+  const sourceDetail = (label, before, after, diff) => {
+    const lines = [label, "Bản trước: " + (before || "Chưa đọc được"), "Bản mới: " + (after || "Chưa đọc được")];
+    if(diff && diff.delay && diff.delay.changed) lines.push("ETD: " + (diff.delay.from || "—") + " → " + (diff.delay.to || "—"));
+    if(diff && cmpAircraftChange(diff.reg)) lines.push("Tàu: " + diff.reg.old + " → " + diff.reg.new);
+    if(!diff) lines.push("Không có thay đổi được xác định cho chuyến trong cặp bản đang xét.");
+    else if(!(diff.delay && diff.delay.changed) && !cmpAircraftChange(diff.reg)) lines.push("Giờ/tàu không đổi trong cặp bản đang xét.");
+    return lines.join("\\n");
+  };
+  const colourReason = msgSrc === "both" ? "Đỏ: hai nguồn cùng đổi đến giá trị này." : msgSrc === "crew" ? "Cam nhạt: Crewlist đổi, FPL VER chưa xác nhận cùng giá trị." : "Vàng: chỉ FPL VER có thay đổi trong cặp bản đang xét.";
+  const details = [sourceDetail("CREWLIST", cmpSyncSources.crewOld, cmpSyncSources.crewFile || (xls && xls.file), crewRow), sourceDetail("FPL VER", cmpSyncSources.fplOld, cmpSyncSources.fplFile, row), colourReason];
+  if(liveRow && liveRow.reg.changed) details.push("Crewlist khác FliteBrief: " + liveRow.reg.old + " → " + liveRow.reg.new);
+  else if(mem && !mem.done) details.push("Đổi tàu đã ghi nhận, chưa Ack: " + mem.old + " → " + mem.new);
+  if(hasAc) details.push(fbOk ? "FliteBrief đã đúng tàu Crewlist — được gửi CHG." : "Chờ FliteBrief đúng tàu Crewlist mới gửi CHG.");
+  b.dataset.tip = details.join("\\n\\n");
+  b.title = b.dataset.tip;
+  b.dataset.tipHead = f.callsign + " · " + b.textContent;
   b.setAttribute("aria-label", "Soạn " + kind + " " + f.callsign);
   b.disabled = menu.disabled;
   b._cmpMessageOpen = channel => menu._cmpMessageOpen(kind, channel);
@@ -872,8 +890,8 @@ async function cmpReadSyncSources(){
       let results = null;
       try{ results = await job; }catch(_){ results = null; }
       // A failed version diff gives no version evidence but must not hide live FliteBrief≠Crewlist actions; retry next tick.
-      if(!results) cmpSyncSources={stamp:"",current,crew:[],fpl:[],fplOld:"",fplFile:""};
-      else if(cmpSyncSources.stamp !== stamp) cmpSyncSources={stamp,current,crew:results[0],fpl:results[1],fplOld:pairs.fpl.length === 2 ? pairs.fpl[0].name : "",fplFile:pairs.fpl[pairs.fpl.length - 1]?.name || ""};
+      if(!results) cmpSyncSources={stamp:"",current,crew:[],fpl:[],crewOld:"",crewFile:"",fplOld:"",fplFile:""};
+      else if(cmpSyncSources.stamp !== stamp) cmpSyncSources={stamp,current,crew:results[0],fpl:results[1],crewOld:pairs.crew.length === 2 ? pairs.crew[0].name : "",crewFile:pairs.crew[pairs.crew.length - 1]?.name || "",fplOld:pairs.fpl.length === 2 ? pairs.fpl[0].name : "",fplFile:pairs.fpl[pairs.fpl.length - 1]?.name || ""};
       if(seq!==cmpSyncSeq) return;
     }
     cmpSourceHeaders();
@@ -906,6 +924,7 @@ function renderCompareTable(d, opts){`)
     .replace('function cmpRegRepaint(){', 'function cmpRegRepaint(){\n  cmpSyncRepaint();')
     .replace('  td.title = "FPL: "', '  cmpSyncPaint(r, "fpl");\n  td.title = "FPL: "')
     .replace('</head>', `<style>
+:root{${messageTokens}}
 .cmptbl .cmp-cfp-req{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 8px;box-sizing:border-box;border:2px solid var(--red)!important;border-radius:999px;background:var(--panel)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important;font:inherit;font-weight:800;letter-spacing:0;cursor:pointer;animation:cmpReqPulse 1.4s ease-in-out infinite}
 .cmptbl .cmp-cfp-req:focus-visible{outline:2px solid var(--red);outline-offset:4px}
 .cmptbl .cmp-cfp-req:disabled{cursor:wait;animation:none;opacity:.65}
@@ -926,7 +945,7 @@ function renderCompareTable(d, opts){`)
 .cmptbl .cmp-sync-action:focus-visible,.cmptbl .cmp-sync-pick:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .cmptbl .cmp-msg-quick{display:block;margin:0 auto 4px;min-width:70px;min-height:30px;padding:4px 10px;border:0;border-radius:7px;background:var(--red);color:#fff;font:800 12px/1.3 inherit;cursor:pointer}
 .cmptbl .cmp-msg-quick:disabled{opacity:.55}
-.cmptbl .cmp-msg-quick.cmp-msg-src-crew{background:#ea580c;color:#fff}
+.cmptbl .cmp-msg-quick.cmp-msg-src-crew{background:var(--cmp-message-crew-paper);color:var(--cmp-message-crew-ink)}
 .cmptbl .cmp-msg-quick.cmp-msg-src-both{background:var(--red);color:#fff}
 .cmptbl .cmp-msg-quick.cmp-msg-src-fpl{background:#facc15;color:#1f2937}
 .cmptbl .cmp-msg-quick.cmp-msg-ok{background:#16a34a;color:#fff}
