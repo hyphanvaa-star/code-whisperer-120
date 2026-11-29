@@ -16,13 +16,13 @@ export function isAviwebCall(path: string): boolean {
   return /^\/api\/atc\/(check|submit|aviweb\/(plan|execute))(\?|$)/.test(path);
 }
 
-const MENU_FROM = '"CNL", "DLA AviWeb", "CHG AviWeb"]';
-const MENU_TO = '"CNL"]';
+// Nút AviWeb vẫn hiện nhưng bị khoá (người dùng không muốn ẩn).
+const MENU_FROM = 'option.value = kind; option.textContent = kind || "Điện văn…";';
+const MENU_TO = MENU_FROM + ' if(/ AviWeb$/.test(kind)) option.disabled = true;';
+const LOCKED = '#cmpAtcBtn,.cmp-two-avi,.avi-menu,#cmpBatchModal [data-avi],#cmpMessageChannel [data-channel="AviWeb"],#atRun,#atRetryFailed,#acRun,#acRetryFailed';
 
 const STYLE = `<style id="aviweb-pause-skin">
-#cmpAtcBtn,.cmp-two-avi,.avi-menu,#cmpBatchModal [data-avi],#cmpBatchModal [data-via],#cmpMessageChannel [data-channel="AviWeb"]{display:none!important}
-#cmpMessageChannel .cmp-channel-actions{grid-template-columns:minmax(0,1fr)!important}
-#atRun,#atRetryFailed,#acRun,#acRetryFailed{pointer-events:none!important;opacity:.45!important}
+${LOCKED}{opacity:.45!important;cursor:not-allowed!important;filter:grayscale(1)}
 </style>`;
 
 // Không dùng ký tự xuống dòng trong chuỗi JS bên dưới (xem src/routes/AGENTS.md).
@@ -41,6 +41,13 @@ window.__aviwebOpen=function(){return Promise.reject(new Error(MSG));};
 window.cmpReadAtc=function(rows){try{(rows||[]).forEach(cmpAtcPaint);}catch(e){}};
 window.atRun=function(){alert(MSG);};
 window.vAviAutoCheck=function(){};
+var LOCKED=${JSON.stringify(LOCKED)};
+document.addEventListener('click',function(ev){
+  var t=ev.target&&ev.target.closest?ev.target.closest(LOCKED):null;
+  if(!t)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  if(!t.disabled)alert(MSG);
+},true);
 ['atRun','atRetryFailed','acRun','acRetryFailed','cmpAtcBtn'].forEach(function(id){
   var b=document.getElementById(id);
   if(b){b.disabled=true;b.title=MSG;b.setAttribute('aria-disabled','true');}

@@ -8,7 +8,7 @@ vi.mock('@/lib/tool/store.server', () => ({ getFile: vi.fn(), listFiles: vi.fn()
 vi.mock('@/lib/tool/creds.server', () => ({ env: vi.fn() }));
 vi.mock('@/lib/tool/handlers/excel.server', () => ({}));
 
-const PAGE = '<html><head></head><body><script>for(const kind of ["", "CHG A/C", "DLA", "CNL", "DLA AviWeb", "CHG AviWeb"]){}</script></body></html>';
+const PAGE = '<html><head></head><body><script>for(const kind of ["", "DLA", "CNL", "DLA AviWeb", "CHG AviWeb"]){ option.value = kind; option.textContent = kind || "Điện văn…"; }</script></body></html>';
 
 describe('AviWeb pause switch', () => {
   it('is currently paused at the user request', () => {
@@ -25,12 +25,13 @@ describe('AviWeb pause switch', () => {
     for (const p of ['/api/atc/files', '/api/atc/fpl?flt=874', '/api/atc/upload', '/api/atc/reg-context?days=3', '/api/atcezfw/draft', '/api/fpltext/msg']) expect(isAviwebCall(p)).toBe(false);
   });
 
-  it('removes the AviWeb choices from the page while paused', () => {
+  it('keeps the AviWeb choices visible but locked while paused', () => {
     const missing: string[] = [];
     const out = patchAviwebPausePage(PAGE, true, missing);
     expect(missing).toEqual([]);
-    expect(out).not.toContain('DLA AviWeb');
-    expect(out).toContain('"DLA", "CNL"]');
+    expect(out).toContain('"DLA AviWeb", "CHG AviWeb"]');
+    expect(out).toContain('if(/ AviWeb$/.test(kind)) option.disabled = true;');
+    expect(out).not.toContain('display:none');
     expect(out).toContain('id="aviweb-pause"');
     expect(out).toContain('.cmp-two-avi');
   });
@@ -44,7 +45,13 @@ describe('AviWeb pause switch', () => {
     const js = out.slice(out.indexOf('<script id="aviweb-pause">') + 26, out.lastIndexOf('</script>'));
     const real = vi.fn(async () => new Response('{"ok":1}'));
     const win: Record<string, unknown> = { fetch: real };
-    new Function('window', 'document', 'location', 'alert', 'Response', 'cmpAtcPaint', js)(win, { getElementById: () => null }, { origin: 'https://app.local' }, vi.fn(), Response, vi.fn());
+    const listen = vi.fn(), warn = vi.fn();
+    new Function('window', 'document', 'location', 'alert', 'Response', 'cmpAtcPaint', js)(win, { getElementById: () => null, addEventListener: listen }, { origin: 'https://app.local' }, warn, Response, vi.fn());
+    const click = listen.mock.calls[0]![1] as (ev: unknown) => void;
+    const ev = { target: { closest: () => ({ disabled: false }) }, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
+    click(ev);
+    expect(ev.stopImmediatePropagation).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(AVIWEB_PAUSED_MESSAGE);
     const fetchFn = win['fetch'] as (u: string, o?: unknown) => Promise<Response>;
     expect(await (await fetchFn('/api/atc/check', { method: 'POST' })).json()).toEqual({ error: AVIWEB_PAUSED_MESSAGE, paused: true });
     expect(await (await fetchFn('https://app.local/api/atc/aviweb/execute')).json()).toMatchObject({ paused: true });
