@@ -12,6 +12,7 @@
 // text-based classifiers faithfully, it just never drops a NOTAM purely for being
 // a polygon >5 NM off the real track.
 import type { Flight } from "../core/models";
+import { alternateUnavailable, aerodromeClosed } from "./ad_availability";
 import {
   normIcao,
   airportParentFir,
@@ -524,10 +525,9 @@ export function headVi(notam: N, icao = ""): string {
     if (hits.length) return headJoin(code, "SID/STAR dính " + hits.join(", "), alt);
     return headJoin(code, "SID/STAR không dùng " + short.join(", ") + extra, alt);
   }
-  if (subj === "FA" && (
-    ["LC", "CA", "AJ"].includes(cond) ||
-    ["AD CLSD", "AD CLOSED", "AERODROME CLOSED", "AERODROME CLSD", "AIRPORT CLOSED", "APT CLSD", "CLOSED TO ALL ACFT", "AD NOT AVBL", "AERODROME NOT AVBL"].some((p) => blob.includes(p))
-  )) {
+  if (alternateUnavailable(blob) && !aerodromeClosed(blob, subj, cond))
+    return headJoin(code, "không được chọn làm sân dự bị", alt);
+  if (subj === "FA" && aerodromeClosed(blob, subj, cond)) {
     return headJoin(code, "sân đóng", alt);
   }
   if (twy && (subj === "MT" || closed)) {

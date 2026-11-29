@@ -6,6 +6,7 @@
 // `false` yields NO IMPACT, `null` yields NEED MANUAL CHECK, and a concluded gate
 // is never reversed by a later one.
 import { rwyClosedText } from "./rwy_closed";
+import { alternateUnavailable, aerodromeClosed } from "./ad_availability";
 import { notamGeoms as notamGeomsRaw, notamAltBand, geomTrackNear, qCoordsOf, type Notam, type TrackPoint } from "./notam_track";
 import { parseNotamWhen, normIcao } from "./notam_check";
 import { atsSegmentList, coordOnTrack, segCoord } from "./ats_segment_coord";
@@ -529,6 +530,13 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
   const brief = (type: string, reason: string): Spatial => isAirport ? airportHitC(code, f, type, reason, true) : { matched: true, type, reason, briefing: true };
 
   // 1 helicopter
+  if (kind !== "FIR" && alternateUnavailable(E) && !aerodromeClosed(E) && !/^QFA(?:LC|CA|AJ)$/.test(qCodeOf(n)) && !RWY_CLSD.test(E) && !ALL_MOVE.test(E)) {
+    if (role === "DEP" || role === "ARR")
+      return no("ALTERNATE-ONLY", `${code} chỉ không được chọn làm sân dự bị — không hạn chế chuyến đi/đến.`);
+    if (role === "ALT" || role === "RALT" || role === "TALT")
+      return airportHitC(code, f, "ALTERNATE-UNAVAILABLE", `${code} không được chọn làm sân dự bị — cần chọn sân khác.`);
+    return no("AIRPORT-OTHER", `Hạn chế sân dự bị ${code} không thuộc chuyến.`);
+  }
   if (/\bHEL(?:I|ICOPTER)?\b|\bHELICOPTER/.test(E) && /\b(ROUTE|TRAINING|TRG|CORRIDOR)\b/.test(E) && /\b(SUSPENDED|CLSD|CLOSED)\b/.test(E))
     return no("HELICOPTER", "Chỉ áp dụng trực thăng — chuyến là tàu cánh bằng.");
   // 2 VFR only

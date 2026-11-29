@@ -20,6 +20,7 @@ import { parseNotamWhen } from "./notam_check";
 import { isVipMovement, vipLabel, vipOverlaps } from "./notam_vip";
 import { atsSegmentList, coordOnTrack, segCoord } from "./ats_segment_coord";
 import { isRouteFlLimitOnly } from "./route_fl_limit";
+import { alternateUnavailable, aerodromeClosed } from "./ad_availability";
 
 type N = Record<string, unknown>;
 export type VerdictRow = {
@@ -81,20 +82,8 @@ export function classifyEffect(n: N, p: N = {}): string[] {
   const closed = ["LC", "CA", "AJ"].includes(cond);
   if (["", "A", "APT"].includes(kind)) {
     const rw = subj === "MR" || /\b(?:RWY|RUNWAY)\b.{0,24}\b(?:CLSD|CLOSED)\b/i.test(b);
-    const ad =
-      (subj === "FA" && closed) ||
-      [
-        "AD CLSD",
-        "AD CLOSED",
-        "AERODROME CLOSED",
-        "AERODROME CLSD",
-        "AIRPORT CLOSED",
-        "APT CLSD",
-        "CLOSED TO ALL ACFT",
-        "AD NOT AVBL",
-        "AERODROME NOT AVBL",
-        "DISCONTINUATION OF RECEIVING",
-      ].some((p) => phrase(b, p));
+    const ad = aerodromeClosed(b, subj, cond);
+    if (alternateUnavailable(b)) tags.push("alt_unavailable");
     if (ad && subj !== "MR") tags.push("ad_closed");
     if (rw && (closed || b.includes("CLSD") || b.includes("CLOSED"))) tags.push("rwy_closed");
   }
@@ -274,7 +263,7 @@ const row = (label: string, value: string, ident = value, icao = label): Verdict
   icao: icao.toUpperCase(),
   hit: true,
 });
-const ORDER = ["ad", "rwy", "vip", "area", "ats", "sidstar", "gps", "rffs", "note"];
+const ORDER = ["ad", "rwy", "vip", "area", "ats", "sidstar", "gps", "rffs", "note", "alt"];
 const TITLES = [
   "Sân bay",
   "Đường băng (RWY)",
@@ -285,6 +274,7 @@ const TITLES = [
   "GPS / GNSS",
   "RFFS",
   "Ghi chú",
+  "Sân dự bị không khả dụng",
 ];
 const answer = (key: string, yes: boolean) =>
   key === "ad"
@@ -336,6 +326,8 @@ export function verdictOf(
       const level = str(n.level);
       if (level === "NO IMPACT") continue;
       let tags = classifyEffect(n, p);
+      if (tags.includes("alt_unavailable") && (!['ALT', 'RALT', 'TALT', 'DALT', 'ALTN', 'DEST ALT'].includes(role.toUpperCase()) || (!level && !bcOk(n, ...placeWindow(p, ctx)))))
+        tags = tags.filter(t => t !== "alt_unavailable");
       if (!level && tags.includes("ad_closed") && !bcOk(n, ...placeWindow(p, ctx)))
         tags = tags.filter((t) => t !== "ad_closed");
       if (!level && tags.includes("rwy_closed") && !rwyInFlightWin(n, rwyRoleOf(role, p, ctx), ctx))
@@ -444,6 +436,7 @@ export function verdictOf(
       .concat(sid.map((r) => str(r.ident))),
   );
   const rows: Record<string, VerdictRow[]> = {
+    alt: uniq(tagged("alt_unavailable").map(r => row(r.icao + " · không được chọn làm sân dự bị", r.ident, r.ident, r.icao))),
     ad: ad.map((r) => row(r.icao, r.ident)),
     rwy: rwyRows,
     vip: uniq(tagged("vip").map((r) => row([r.icao, str(r.vip_at)].filter(Boolean).join(" "), r.ident, r.ident, r.icao))),
@@ -485,10 +478,10 @@ export function verdictOf(
     answer: key === "ats" && atsSoft ? "giới hạn FL" : answer(key, key === "area" ? area.length > 0 : rows[key].length > 0),
     hit: key === "area" ? area.length > 0 : rows[key].length > 0,
     ...(key === "area" ? { groups } : { rows: rows[key] }),
-  }));
+  })).filter(s => s.key !== "alt" || s.hit);
   const ofpHard = ofp.filter((r) => r.soft !== true);
   const status =
-    ad.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length
+    ad.length || rows.alt.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length
       ? "risk"
       : rwy.length
         ? "wait"
@@ -531,7 +524,7 @@ export function fleetVerdict(items: FleetItem[]) {
     hit: flags[key],
     rows: [],
     groups: [...byKey[key]].map(([title, g]) => ({ title: title + ":", id: g.id, rows: g.rows })),
-  }));
+  })).filter(s => s.key !== "alt" || s.hit);
   const risk = items.filter((it) => it.verdict?.status === "risk").length;
   const bits = [`${items.length} chuyến quốc nội`];
   for (const [key, text] of [

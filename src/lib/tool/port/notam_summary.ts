@@ -10,7 +10,7 @@ export function assessedVerdict(
   const additions = new Map<string, VerdictRow[]>();
   const items: Record<string, unknown>[] = [];
   const keyOf = (icao: unknown, ident: unknown) => `${String(icao || '').toUpperCase()}\t${String(ident || '').toUpperCase()}`;
-  const categories: Record<string, string> = { ad_closed: 'ad', rwy_closed: 'rwy', gps: 'gps', rffs: 'rffs', note: 'note' };
+  const categories: Record<string, string> = { ad_closed: 'ad', alt_unavailable: 'alt', rwy_closed: 'rwy', gps: 'gps', rffs: 'rffs', note: 'note' };
   for (const place of places || []) {
     const notices = [...(Array.isArray(place.notams) ? place.notams : []), ...(Array.isArray(place.dropped) ? place.dropped : [])];
     for (const raw of notices) {
@@ -47,6 +47,8 @@ export function assessedVerdict(
     return ids.some(id => grades.get(keyOf(r.icao || r.label, id)) !== 'NO IMPACT');
   };
   const baseSections = [...(base.sections || [])];
+  if (additions.has('alt') && !baseSections.some(s => s.key === 'alt'))
+    baseSections.push({ key: 'alt', title: 'Sân dự bị không khả dụng', hit: false, rows: [] });
   if (additions.has('vip') && !baseSections.some(s => s.key === 'vip')) {
     const at = baseSections.findIndex(s => s.key === 'rwy');
     baseSections.splice(at >= 0 ? at + 1 : 0, 0, { key: 'vip', title: 'VIP MOV · Extra fuel holding', hit: false, rows: [] });
@@ -74,7 +76,7 @@ export function assessedVerdict(
   });
   // Route FL-limit rows are informational: they never make the flight "risk" on their own.
   const hard = (s: (typeof sections)[number]) => s.key === 'ats' ? (s.rows || []).some(r => !r.soft) : s.hit;
-  const risk = sections.some(s => ['ad', 'vip', 'area', 'ats', 'sidstar'].includes(s.key) && hard(s));
+  const risk = sections.some(s => ['ad', 'alt', 'vip', 'area', 'ats', 'sidstar'].includes(s.key) && hard(s));
   const runway = sections.some(s => s.key === 'rwy' && s.hit);
   return { ...base, sections, status: risk ? 'risk' : runway ? 'wait' : 'clear', items: [...(base.items || []), ...items] };
 }
