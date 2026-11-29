@@ -58,3 +58,60 @@ describe("flight catalogue refresh", () => {
     expect(context.allFlights).toEqual([]);
   });
 });
+describe("header DSP list background refresh", () => {
+  const src = page.slice(page.indexOf("async function loadDispatchers(lanThu, quiet){"), page.indexOf("/* Nạp tập chuyến"));
+  const keepSrc = code.slice(code.indexOf("function keepFlightSelection"));
+  function setup(lists: { name: string; flights: number }[][]) {
+    const sel = document.createElement("select");
+    sel.add(new Option("— Tất cả —", ""));
+    document.body.replaceChildren(sel);
+    const log: string[] = [];
+    let n = 0;
+    const context = {
+      document, JSON, setTimeout, $: () => sel, qs: () => "refresh=1", markDsp: () => {}, markDspSelect: () => {},
+      write: (m: string) => log.push(m),
+      fetch: async () => {
+        const list = lists[Math.min(n++, lists.length - 1)];
+        return list ? { ok: true, json: async () => ({ dispatchers: list }) } : { ok: false, status: 500 };
+      },
+    };
+    return { sel, log, calls: () => n, load: runInNewContext(src + keepSrc + "\nloadDispatchers", context) as (n?: number, quiet?: boolean) => Promise<void> };
+  }
+  const labels = (sel: HTMLSelectElement) => [...sel.options].map(o => o.textContent);
+
+  it("is called by the 20-second cycle on both the unchanged and changed board paths", () => {
+    expect(page.match(/await loadDispatchers\(0, true\)/g)?.length).toBe(2);
+  });
+  it("shows a new flight count and keeps the chosen DSP", async () => {
+    const t = setup([[{ name: "HY", flights: 3 }], [{ name: "HY", flights: 4 }, { name: "HUY", flights: 1 }]]);
+    await t.load();
+    t.sel.value = "HY";
+    await t.load(0, true);
+    expect(labels(t.sel)).toEqual(["— Tất cả —", "HY (4 Flts)", "HUY (1 Flts)"]);
+    expect(t.sel.value).toBe("HY");
+  });
+  it("keeps the chosen DSP selected but disabled when it has no flights left", async () => {
+    const t = setup([[{ name: "HY", flights: 3 }], [{ name: "HUY", flights: 1 }]]);
+    await t.load();
+    t.sel.value = "HY";
+    await t.load(0, true);
+    expect(t.sel.value).toBe("HY");
+    expect(t.sel.selectedOptions[0]?.disabled).toBe(true);
+  });
+  it("leaves the list untouched while it is open or unchanged", async () => {
+    const t = setup([[{ name: "HY", flights: 3 }], [{ name: "HY", flights: 3 }], [{ name: "HY", flights: 9 }]]);
+    await t.load();
+    const first = t.sel.options[1];
+    await t.load(0, true);
+    expect(t.sel.options[1]).toBe(first);
+    t.sel.focus();
+    await t.load(0, true);
+    expect(labels(t.sel)).toEqual(["— Tất cả —", "HY (3 Flts)"]);
+  });
+  it("a failed background read stays silent and does not retry", async () => {
+    const t = setup([]);
+    await t.load(0, true);
+    expect(t.calls()).toBe(1);
+    expect(t.log).toEqual([]);
+  });
+});
