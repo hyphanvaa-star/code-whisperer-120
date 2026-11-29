@@ -755,6 +755,12 @@ function cmpMsgPaint(r){
     + (msgSrc === "crew" ? " · Nguồn: Crewlist (FPL VER chưa đổi)" : msgSrc === "both" ? " · Nguồn: Crewlist + FPL VER" : msgSrc === "fpl" ? " · Nguồn: FPL VER (Crewlist không đổi)" : "") + " · Bấm để soạn điện văn";
   const sourceDetail = (label, before, after, diff) => {
     const lines = [label, "Bản trước: " + (before || "Chưa đọc được"), "Bản mới: " + (after || "Chưa đọc được")];
+    const time = value => String(value || "").trim() || "—";
+    if(diff){
+      lines.push("STD trước: " + time(diff.std_old), "STD mới: " + time(diff.std_new));
+      lines.push("ETD trước: " + time(diff.delay && diff.delay.from), "ETD mới: " + time(diff.delay && diff.delay.to));
+      lines.push("Tàu trước: " + time(diff.reg && diff.reg.old), "Tàu mới: " + time(diff.reg && diff.reg.new));
+    }else lines.push("Giờ/tàu từng bản: Chưa đọc được dữ liệu chuyến.");
     if(diff && diff.delay && diff.delay.changed) lines.push("ETD: " + (diff.delay.from || "—") + " → " + (diff.delay.to || "—"));
     if(diff && cmpAircraftChange(diff.reg)) lines.push("Tàu: " + diff.reg.old + " → " + diff.reg.new);
     if(!diff) lines.push("Không có thay đổi được xác định cho chuyến trong cặp bản đang xét.");
@@ -884,7 +890,8 @@ async function cmpReadSyncSources(){
           if(!pairs[kind].length || (kind === "crew" && pairs[kind].length !== 2)) return [];
           const latest = pairs[kind][pairs[kind].length - 1];
           const p = new URLSearchParams({old:pairs[kind].length === 2 ? pairs[kind][0].name : "",new:latest.name});
-          if(kind==="fpl") p.set("all","1");
+          // Include unchanged matched rows for each version's hover times; changed flags still govern actions.
+          p.set("all","1");
           const res = await fetch("/api/version/diff?"+p), diff = await res.json();
           if(!res.ok || diff.error) throw new Error(diff.error || "Chưa đọc được phiên bản.");
           return diff.rows || [];
