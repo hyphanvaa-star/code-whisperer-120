@@ -3494,8 +3494,9 @@ function nmPaintPinBar(n, place){`)
     // V 8.12: hàng nút tab Flight Supervisor thiết kế lại cùng kiểu các hàng nút khác (port/cmp_bar_skin.ts).
     // V 8.13: hai hàng nút tab NOTAM (thanh trái và thanh bản đồ) thiết kế lại, bỏ nền ảnh tối (port/notam_bar_skin.ts).
     // V 8.15: TAF tự nạp mỗi 30 phút khi web đang mở; sửa lỗi bấm nút TAF báo "Internal s..." (port/taf_auto.ts).
+    // V 8.17: bảng tự nạp lại trong 20 giây khi chuyến được tính lại OFP / đổi tàu / đổi giờ; điện CHG đổi tàu chỉ gửi được khi FliteBrief đúng tàu Crewlist (nút xanh lá).
     // V 8.16: dropdown DISPATCHER ở header tự cập nhật danh sách và số chuyến theo chu kỳ quét nền 20 giây, giữ DSP đang chọn.
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.16')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.17')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

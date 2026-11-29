@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext, Script } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { patchFlightRefreshPage } from "../flight_refresh";
+import { flightBoardChanged, patchFlightRefreshPage } from "../flight_refresh";
 
 const page = patchFlightRefreshPage(readFileSync("src/tool/page.html", "utf8"));
 const code = page.slice(page.indexOf("let toolFlightRevision = 0;"), page.indexOf("// Đổi bộ lọc", page.indexOf("let toolFlightRevision = 0;")));
@@ -113,5 +113,28 @@ describe("header DSP list background refresh", () => {
     await t.load(0, true);
     expect(t.calls()).toBe(1);
     expect(t.log).toEqual([]);
+  });
+});
+
+describe("board reload when FliteBrief recomputes a flight that keeps its id", () => {
+  const base = { id: 394, callsign: "VJC394", std: "2026-11-29T03:00:00Z", reg: "VN-A528", plan_no: "51", ops_phase: "ground", ofp_ack: true };
+  it("the 20-second cycle uses the change check", () => {
+    expect(page).toContain("added.length || flightBoardChanged(flights, d.flights, nfSeenSig).length;");
+  });
+  it.each([["new CFP", { plan_no: "52" }], ["new aircraft", { reg: "VN-A668" }], ["new time", { std: "2026-11-29T03:45:00Z" }]])("%s on the same flight is a change", (_n, patch) => {
+    expect(flightBoardChanged([base], [{ ...base, ...patch }], new Map()).map(f => f["id"])).toEqual([394]);
+  });
+  it("identical data, OOOI status and browser-side acknowledgements are not a change", () => {
+    expect(flightBoardChanged([base], [{ ...base }], new Map())).toEqual([]);
+    expect(flightBoardChanged([base], [{ ...base, ops_phase: "airborne", ofp_ack: false }], new Map())).toEqual([]);
+  });
+  it("a flight not yet on the board is left to the new-flight path", () => {
+    expect(flightBoardChanged([base], [{ ...base, id: 852 }], new Map())).toEqual([]);
+  });
+  it("one upstream change asks for one reload even if the board stays behind", () => {
+    const seen = new Map<string, string>(), fresh = [{ ...base, plan_no: "52" }];
+    expect(flightBoardChanged([base], fresh, seen)).toHaveLength(1);
+    expect(flightBoardChanged([base], fresh, seen)).toEqual([]);
+    expect(flightBoardChanged([base], [{ ...base, plan_no: "53" }], seen)).toHaveLength(1);
   });
 });

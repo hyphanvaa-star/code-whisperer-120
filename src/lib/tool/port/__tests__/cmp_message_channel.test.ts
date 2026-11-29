@@ -14,14 +14,15 @@ function element<T extends Element>(selector: string): T {
   return e;
 }
 
-function setup(available = true) {
+function setup(available = true, held = '') {
   document.body.innerHTML = '<table><tbody id="cmpBody"><tr></tr></tbody></table>';
   const avi = vi.fn(async () => {}), review = vi.fn(), ack = vi.fn();
   const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ kind: 'DLA', flights: [row] }) }));
   const alert = vi.fn();
   const context = vm.createContext({ document, window: { __aviwebOpen: avi }, cmpAviOperation,
     cmpActionFlight: () => available ? flight : null, cmpAtcCache: new Map(), cmpAtcKey: () => '849',
-    r: row, actionFlight: flight, fetch, alert, ftOpenAtcReview: review });
+    r: row, actionFlight: flight, fetch, alert, ftOpenAtcReview: review,
+    cmpChgBlocked: (_r: unknown, kind: string) => held && cmpAviOperation(kind.replace(/ AviWeb$/, '')) === 'CHG' ? held : '' });
   const chooseStart = html.indexOf('function cmpMessageChoose(');
   const chooseEnd = html.indexOf('function cmpActionFlight(r)', chooseStart);
   if (chooseStart >= 0 && chooseEnd > chooseStart) vm.runInContext(html.slice(chooseStart, chooseEnd), context);
@@ -38,6 +39,7 @@ function setup(available = true) {
   function openQuick(kind: string) {
     const b = document.createElement('button');
     b.className = 'cmp-msg-quick'; b.textContent = kind;
+    if (held && cmpAviOperation(kind) === 'CHG') b.dataset['msgBlocked'] = '1';
     Object.assign(b, { _cmpAck: ack, _cmpMessageOpen: (channel: string) => vm.runInContext(
       'document.querySelector("select")._cmpMessageOpen(' + JSON.stringify(kind) + ',' + JSON.stringify(channel) + ')', context) });
     b.onclick = () => { vm.runInContext('document.querySelector("select")._cmpMessageOpen(' + JSON.stringify(kind) + ',"AMHS")', context); };
@@ -114,6 +116,41 @@ describe('Compare message channel selection', () => {
     const payload = JSON.parse(options.body);
     expect(payload.kind).toBe('CHG DLA'); expect(payload.items[0].sector_id).toBe(84901);
     expect(s.avi).not.toHaveBeenCalled(); expect(s.ack).not.toHaveBeenCalled();
+  });
+  describe('aircraft CHG waits until FliteBrief carries the Crewlist aircraft', () => {
+    const held = 'FliteBrief chưa lên đúng tàu Crewlist';
+    it.each(['CHG', 'CHG DLA'])('red %s button offers Ack only: AMHS and AviWeb are locked', kind => {
+      const s = setup(true, held); s.openQuick(kind);
+      expect(element<HTMLButtonElement>('.cmp-two-go:not(.cmp-two-avi)').disabled).toBe(true);
+      expect(element<HTMLButtonElement>('.cmp-two-avi').disabled).toBe(true);
+      element<HTMLButtonElement>('.cmp-two-ack').click();
+      expect(s.ack).toHaveBeenCalledOnce(); expect(s.fetch).not.toHaveBeenCalled(); expect(s.avi).not.toHaveBeenCalled();
+    });
+    it('green CHG button keeps AMHS and AviWeb available', () => {
+      const s = setup(); s.openQuick('CHG');
+      expect(element<HTMLButtonElement>('.cmp-two-go:not(.cmp-two-avi)').disabled).toBe(false);
+      expect(element<HTMLButtonElement>('.cmp-two-avi').disabled).toBe(false);
+    });
+    it.each(['CHG A/C', 'CHG DLA', 'CHG AviWeb'])('choosing %s from the list is refused with the reason', async kind => {
+      const s = setup(true, held); s.menu.value = kind;
+      await vm.runInContext('document.querySelector("select").onchange()', s.context);
+      expect(s.alert).toHaveBeenCalledWith(held);
+      expect(document.querySelector('#cmpMessageChannel')).toBeNull();
+      expect(s.fetch).not.toHaveBeenCalled(); expect(s.avi).not.toHaveBeenCalled();
+    });
+    it.each(['AMHS', 'AviWeb'])('a direct %s request for CHG is refused too', async channel => {
+      const s = setup(true, held);
+      await vm.runInContext('document.querySelector("select")._cmpMessageOpen("CHG A/C",' + JSON.stringify(channel) + ')', s.context);
+      expect(s.alert).toHaveBeenCalledWith(held);
+      expect(s.fetch).not.toHaveBeenCalled(); expect(s.avi).not.toHaveBeenCalled();
+    });
+    it('a plain DLA is never held by the aircraft rule', async () => {
+      const s = setup(true, held); s.openQuick('DLA');
+      expect(element<HTMLButtonElement>('.cmp-two-avi').disabled).toBe(false);
+      element<HTMLButtonElement>('.cmp-two-avi').click();
+      await vi.waitFor(() => expect(s.avi).toHaveBeenCalledOnce());
+      expect(s.alert).not.toHaveBeenCalled();
+    });
   });
   it('closing the manual choice does not prepare, send, or acknowledge a message', async () => {
     const s = setup(); s.menu.value = 'DLA';

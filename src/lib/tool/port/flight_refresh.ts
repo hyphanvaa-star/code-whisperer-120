@@ -1,3 +1,24 @@
+/** FliteBrief-side fields of one board row. OOOI/CTOT (own 30 s poll), weather, limits and
+ *  ofp_ack (changed in the browser) are left out so they never force a board reload. */
+export function flightBoardSig(f: Record<string, unknown> | null | undefined): string {
+  const x = f || {};
+  return JSON.stringify(["callsign", "route", "std", "sta", "reg", "ac_type", "plan_no", "plan_released_on", "gantt_tow", "gantt_lwt",
+    "dispatcher", "crew_count", "attachment_count", "pdf_count", "reg_atch", "reg_atch_file", "status", "ofp_status", "has_ofp",
+    "verified_on", "extra_fuel", "has_pib", "has_wx"].map(k => x[k] ?? null));
+}
+
+/** Flights already on the board whose FliteBrief data differs in the fresh read. `seen` remembers the
+ *  state a reload was already asked for, so one upstream change reloads the board once, never in a loop. */
+export function flightBoardChanged(board: Record<string, unknown>[], fresh: Record<string, unknown>[], seen: Map<string, string>): Record<string, unknown>[] {
+  const old = new Map(board.map(f => [String(f["id"]), flightBoardSig(f)]));
+  return fresh.filter(f => {
+    const id = String(f["id"]), sig = flightBoardSig(f);
+    if (!old.has(id) || old.get(id) === sig || seen.get(id) === sig) return false;
+    seen.set(id, sig);
+    return true;
+  });
+}
+
 /** Applied only by the HTML shim; preserve the original operational page. */
 export function patchFlightRefreshPage(html: string): string {
   // Limit option retention to flight/DSP catalogues; unrelated editors keep their rules.
@@ -10,7 +31,10 @@ export function patchFlightRefreshPage(html: string): string {
       .replace('  sel.value = keep;', '  keepFlightSelection(sel, keep, previous);'));
   }
   return html
-    .replace(/async function syncToolFlights\(refresh\)\{[\s\S]*?(?=\n\/\/ Đổi bộ lọc)/, `let toolFlightRevision = 0;
+    .replace(/async function syncToolFlights\(refresh\)\{[\s\S]*?(?=\n\/\/ Đổi bộ lọc)/, `const flightBoardSig = ${flightBoardSig.toString()};
+const flightBoardChanged = ${flightBoardChanged.toString()};
+const nfSeenSig = new Map();
+let toolFlightRevision = 0;
 async function syncToolFlights(refresh){
   const revision = ++toolFlightRevision;
   try{
@@ -40,6 +64,8 @@ function keepFlightSelection(sel, value, previous){
   sel.value = value;
 }
 `)
+    // A recomputed OFP / new aircraft / new time keeps the sector id: reload the board for those too.
+    .replace('    const gone = d.flights.length !== flights.length || added.length;', '    const gone = d.flights.length !== flights.length || added.length || flightBoardChanged(flights, d.flights, nfSeenSig).length;')
     // A detected change must not be re-read from a different worker's stale cache.
     .replace('    await loadFlights(false, true);', '    await loadFlights(true, true);\n    try{ await loadDispatchers(0, true); }catch(_){}')
     // Header DSP list follows the same background cycle as the crew-file list: quiet reads never

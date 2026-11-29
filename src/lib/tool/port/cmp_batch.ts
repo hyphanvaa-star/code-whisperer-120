@@ -4,7 +4,13 @@
 
 import globalStyles from '@/styles.css?raw';
 
-export interface BatchItem { sid: string; label: string; detail: string; on?: boolean; kind?: string }
+export interface BatchItem { sid: string; label: string; detail: string; on?: boolean; kind?: string; blocked?: boolean }
+
+/** Aircraft CHG rows still waiting for FliteBrief to carry the Crewlist aircraft can never be ticked. */
+export function cmpBatchHold<T extends BatchItem>(items: T[]): T[] {
+  for (const i of items) if (i.blocked) i.on = false;
+  return items;
+}
 export interface BatchResult { sid: string; label: string; ok: boolean; note: string; skipped?: boolean }
 
 /** Keep only ticked items and drop duplicate sectors, preserving order. */
@@ -168,6 +174,7 @@ html body table.cmptbl thead tr th button.cmp-batch-btn.cmp-batch-btn:disabled{o
 #cmpBatchModal .row.selected{box-shadow:inset 3px 0 0 var(--batch-accent)}
 #cmpBatchModal .row:not(.selected) .fl,#cmpBatchModal .row:not(.selected) .kd,#cmpBatchModal .row:not(.selected) .dt{opacity:.5}
 #cmpBatchModal .row:hover{background:var(--batch-surface)}
+#cmpBatchModal .row.blocked,#cmpBatchModal .row.blocked input{cursor:not-allowed}
 #cmpBatchModal .fl{display:flex;flex-direction:column;gap:2px;min-width:0}
 #cmpBatchModal .fl b{font-size:15px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #cmpBatchModal .rt{font-size:12px;font-weight:600;color:var(--batch-muted);line-height:1.3;overflow-wrap:anywhere}
@@ -211,6 +218,7 @@ html body table.cmptbl thead tr th button.cmp-batch-btn.cmp-batch-btn:disabled{o
 const SCRIPT = String.raw`
 (function(){
   const cmpBatchPick = __PICK__;
+  const cmpBatchHold = __HOLD__;
   const cmpBatchDragSelection = __DRAG__;
   const cmpBatchAck = __ACK__;
   const cmpBatchRun = __RUN__;
@@ -250,7 +258,7 @@ const SCRIPT = String.raw`
       const cs = (tr.querySelector("td") && tr.querySelector("td").innerText || "").split("\n")[0].trim();
       const route = (tr.children[1] && tr.children[1].innerText || "").split("\n")[0].trim();
       const tip = b.dataset.tip || b.title || b.textContent || "";
-      if(col.key === "msg") out.push({sid, label: cs + (route ? " " + route : ""), kind: cmpBatchKindLabel(b.dataset.msgKind || b.textContent), detail: cmpBatchDetail(tip, b.dataset.msgKind || ""), on: true});
+      if(col.key === "msg") out.push({sid, label: cs + (route ? " " + route : ""), kind: cmpBatchKindLabel(b.dataset.msgKind || b.textContent), detail: cmpBatchDetail(tip, b.dataset.msgKind || ""), on: true, blocked: b.dataset.msgBlocked === "1"});
       else out.push({sid, label: cs + (route ? " " + route : ""), detail: tip, on: true});
     }
     return cmpBatchPick(out);
@@ -321,6 +329,7 @@ const SCRIPT = String.raw`
       return {ok, note};
     }
     if(col.key === "msg"){
+      if(btn.dataset.msgBlocked === "1") return {ok:false, note:"FliteBrief chưa lên đúng tàu Crewlist — chưa gửi CHG"};
       const td = btn.closest("td"), menu = td && td.querySelector("select.cmp-message-select");
       btn.click(); await wait(50);
       await until(() => !menu || !menu.disabled, 120000);
@@ -330,7 +339,7 @@ const SCRIPT = String.raw`
   }
   function cmpBatchOpen(col){
     if(running || document.getElementById("cmpBatchModal")) return;
-    const items = pending(col);
+    const items = cmpBatchHold(pending(col));
     if(!items.length) return;
     const focusBack = document.activeElement;
     const icon = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
@@ -354,15 +363,15 @@ const SCRIPT = String.raw`
       if(kinds.length < 2) return;
       const picked = cmpBatchPick(items);
       for(const k of kinds){
-        const n = items.filter(i => i.kind === k).length;
+        const n = items.filter(i => i.kind === k).length, free = items.filter(i => i.kind === k && !i.blocked).length;
         const b = document.createElement("button"); b.type = "button"; b.className = "chip " + kindCls(k);
-        const only = picked.length === n && picked.every(i => i.kind === k);
+        const only = free > 0 && picked.length === free && picked.every(i => i.kind === k);
         if(only) b.classList.add("on");
         b.setAttribute("aria-pressed", only ? "true" : "false");
         b.title = "Chỉ tick các chuyến " + k;
         const dot = document.createElement("i"), tx = document.createElement("span"), ct = document.createElement("em");
         tx.textContent = k; ct.textContent = String(n); b.append(dot, tx, ct);
-        b.disabled = running;
+        b.disabled = running || !free;
         b.onclick = () => {
           const states = cmpBatchKindSelect(items.map(i => i.kind), only ? "" : k);
           items.forEach((it, i) => { it.on = states[i]; it._el.querySelector("input").checked = states[i]; });
@@ -396,23 +405,25 @@ const SCRIPT = String.raw`
     ls.appendChild(cols);
     if(col.key === "verify") ack.remove();
     function update(){
-      const chosen = cmpBatchPick(items).length;
-      all.checked = items.length > 0 && chosen === items.length;
-      all.indeterminate = chosen > 0 && chosen < items.length;
-      all.disabled = running || !items.length;
+      cmpBatchHold(items).forEach(it => { if(it.blocked && it._el) it._el.querySelector("input").checked = false; });
+      const chosen = cmpBatchPick(items).length, held = items.filter(it => it.blocked).length, free = items.length - held;
+      all.checked = free > 0 && chosen === free;
+      all.indeterminate = chosen > 0 && chosen < free;
+      all.disabled = running || !free;
       go.disabled = running || !chosen;
       ack.disabled = running || !chosen;
       avi.disabled = running || !chosen;
       paintChips();
       m.querySelector(".sub").textContent = items.length + " chuyến đang chờ";
-      m.querySelector(".ct").textContent = "Đã chọn " + chosen + " / " + items.length + " chuyến";
+      m.querySelector(".ct").textContent = "Đã chọn " + chosen + " / " + items.length + " chuyến" + (held ? " · " + held + " chuyến CHG chờ FliteBrief đúng tàu" : "");
       items.forEach(it => { if(it._el) it._el.classList.toggle("selected", it.on !== false); });
       ac.hidden = true;
     }
     items.forEach(it => {
       const l = document.createElement("label"); l.className = "row selected";
-      const c = document.createElement("input"); c.type = "checkbox"; c.checked = true; c.setAttribute("aria-label", "Chọn " + it.label);
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = !it.blocked; c.setAttribute("aria-label", "Chọn " + it.label);
       c.title = "Chọn chuyến — kéo lên/xuống để chọn nhiều chuyến";
+      if(it.blocked){ c.disabled = true; l.classList.add("blocked"); l.classList.remove("selected"); c.title = l.title = "Chưa gửi được CHG — chờ FliteBrief lên đúng tàu Crewlist (nút xanh lá)"; }
       c.onchange = () => { it.on = c.checked; update(); };
       const fl = document.createElement("span"); fl.className = "fl";
       const b = document.createElement("b"), rt = document.createElement("span"); rt.className = "rt";
@@ -506,7 +517,7 @@ const SCRIPT = String.raw`
       const list = [], miss = [];
       for(const it of chosen){
         const b = findBtn(col, it.sid);
-        const v = b && typeof b._cmpAviItem === "function" ? b._cmpAviItem() : null;
+        const v = b && b.dataset.msgBlocked !== "1" && typeof b._cmpAviItem === "function" ? b._cmpAviItem() : null;
         if(v) list.push(v); else miss.push(it.label);
       }
       if(miss.length) return fail("Chưa xác định được đúng chuyến: " + miss.join(", "));
@@ -576,6 +587,7 @@ export function patchCmpBatchPage(html: string): string {
   if (html.includes('id="cmpBatchScript"')) return html;
   const js = SCRIPT
     .replace('__PICK__', () => cmpBatchPick.toString())
+    .replace('__HOLD__', () => cmpBatchHold.toString())
     .replace('__DRAG__', () => cmpBatchDragSelection.toString())
     .replace('__ACK__', () => cmpBatchAck.toString())
     .replace('__RUN__', () => cmpBatchRun.toString())

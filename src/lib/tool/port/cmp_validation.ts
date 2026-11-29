@@ -153,6 +153,8 @@ export function patchCmpValidationPage(html: string): string {
       menu.onclick = ev => ev.stopPropagation();
       menu._cmpMessageOpen = async (kind, channel) => {
         if(!kind || menu.disabled) return;
+        const held = cmpChgBlocked(r, kind);
+        if(held){ alert(held); return; }
         const f = cmpActionFlight(r);
         if(!f){ alert("Chưa xác định được đúng chuyến trong khung khai thác"); return; }
         menu.disabled = true;
@@ -180,6 +182,8 @@ export function patchCmpValidationPage(html: string): string {
       menu.onchange = () => {
         const value = menu.value; menu.value = "";
         if(!value || menu.disabled) return;
+        const held = cmpChgBlocked(r, value);
+        if(held){ alert(held); return; }
         const avi = value.endsWith(" AviWeb");
         if(!avi && cmpAviOperation(value)) return cmpMessageChoose(menu, value, actionFlight.callsign);
         return menu._cmpMessageOpen(avi ? value.slice(0,-7) : value, avi ? "AviWeb" : "AMHS");

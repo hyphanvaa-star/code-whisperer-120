@@ -630,12 +630,36 @@ function cmpReqPaint(r){
   if(value) value.hidden = true;
   td.prepend(b);
 }
+/* Aircraft CHG (CHG, CHG A/C, CHG DLA) may only be prepared or sent once FliteBrief carries the Crewlist
+   aircraft — the same condition that paints the quick button green. Unknown aircraft never counts. */
+function cmpChgReady(r){
+  const f = cmpActionFlight(r);
+  if(!f) return false;
+  const cur = cmpSyncSources.current === ((xls && xls.file) || cmpSyncSources.current);
+  const row = cur ? cmpSourceChange(cmpSyncSources.fpl, f.id, f.std) : null;
+  const crewRow = cur ? cmpSourceChange(cmpSyncSources.crew, f.id, f.std) : null;
+  const liveRow = cmpLiveChange(r);
+  if(liveRow && liveRow.reg.changed) return false;
+  const bound = cmpBind[String(r.sector_id)];
+  const g = (bound && bound.reg && bound.reg.verdict) ? bound.reg : r.reg_cmp;
+  const memPrev = cmpRegMemFind(cmpRegMem, f.id, f.callsign, f.std);
+  const mem = cmpRegMemory(memPrev && memPrev.value, liveRow && liveRow.reg, liveRow ? g : null);
+  const newReg = (crewRow && cmpAircraftChange(crewRow.reg) && crewRow.reg.new) || (row && cmpAircraftChange(row.reg) && row.reg.new) || (mem && mem.new) || "";
+  const aimsEv = cmpSyncEvidence(r, "aims"), aimsChk = aimsEv ? cmpSyncChecks.get(cmpSyncKey(aimsEv)) : null;
+  return cmpChgFbReady(g, newReg, !!(aimsChk && aimsChk.regOk));
+}
+/** Reason an aircraft CHG cannot go out yet ("" = allowed). DLA, route/ALT changes and CNL are never held. */
+function cmpChgBlocked(r, kind){
+  if(cmpAviOperation(String(kind || "").replace(/ AviWeb$/, "")) !== "CHG" || cmpChgReady(r)) return "";
+  return "FliteBrief chưa lên đúng tàu Crewlist — chưa gửi được điện CHG.\\nĐổi tàu trên FliteBrief trước; khi nút CHG xanh lá mới gửi được.";
+}
 function cmpMsgPaint(r){
   const td = document.querySelector('#cmpBody td[data-cmp-msg-sid="' + r.sector_id + '"]');
   const menu = td && td.querySelector("select.cmp-message-select");
   if(!menu) return;
   td.querySelectorAll(".cmp-msg-quick,.cmp-two").forEach(b => b.remove());
   menu.hidden = false;
+  for(const o of menu.options){ const hold = !!o.value && !!cmpChgBlocked(r, o.value); o.disabled = hold; o.title = hold ? "Chờ FliteBrief lên đúng tàu Crewlist" : ""; }
   const f = cmpActionFlight(r);
   const row = f && cmpSyncSources.current === ((xls && xls.file) || cmpSyncSources.current) ? cmpSourceChange(cmpSyncSources.fpl, f.id, f.std) : null;
   const fplRaw = String((row && row.atc && row.atc.kind) || "").toUpperCase();
@@ -664,6 +688,7 @@ function cmpMsgPaint(r){
   const aimsEv = cmpSyncEvidence(r, "aims"), aimsChk = aimsEv ? cmpSyncChecks.get(cmpSyncKey(aimsEv)) : null;
   const fbOk = kind.indexOf("CHG") === 0 && !(liveRow && liveRow.reg.changed) && cmpChgFbReady(g, newReg, !!(aimsChk && aimsChk.regOk));
   if(fbOk) b.classList.add("cmp-msg-ok");
+  if(cmpAviOperation(kind) === "CHG" && !fbOk) b.dataset.msgBlocked = "1";
   b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
     + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "") + " · Bấm để soạn điện văn";
   b.setAttribute("aria-label", "Soạn " + kind + " " + f.callsign);
@@ -703,6 +728,10 @@ function cmpTwoOpen(b){
     avi.textContent = "AviWeb"; avi.title = "Chỉnh và xác nhận gửi " + b.textContent + " qua AviWeb";
     avi.onclick = ev => { ev.stopPropagation(); w.remove(); b.style.display = ""; b._cmpMessageOpen("AviWeb"); };
     w.appendChild(avi);
+    if(b.dataset.msgBlocked === "1"){
+      go.disabled = avi.disabled = true;
+      go.title = avi.title = "Chưa gửi được " + b.textContent + " — chờ FliteBrief lên đúng tàu Crewlist (nút xanh lá)";
+    }
   }
   b.style.display = "none";
   b.after(w);
@@ -840,6 +869,7 @@ function renderCompareTable(d, opts){`)
 .cmptbl .cmp-two-message button{padding:4px;min-width:0;min-height:28px;letter-spacing:0}
 .cmptbl .cmp-two-message .cmp-two-go{background:var(--red)!important;color:var(--atc-on-color)!important;-webkit-text-fill-color:currentColor!important}
 .cmptbl .cmp-two-message .cmp-two-avi{background:var(--panel)!important;border:1px solid var(--red)!important;color:var(--red)!important}
+.cmptbl .cmp-two-message button:disabled{opacity:.4;cursor:not-allowed}
 .cmptbl .cmp-two-message button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .cmptbl .cmp-sync-pick{border:0;background:transparent;color:var(--text);font-size:18px;padding:4px;cursor:pointer;vertical-align:middle}
 </style></head>`);
