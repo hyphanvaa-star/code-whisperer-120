@@ -257,7 +257,7 @@ const SCRIPT = String.raw`
       if(!sid || !tr) continue;
       const cs = (tr.querySelector("td") && tr.querySelector("td").innerText || "").split("\n")[0].trim();
       const route = (tr.children[1] && tr.children[1].innerText || "").split("\n")[0].trim();
-      const tip = b.dataset.tip || b.title || b.textContent || "";
+      const tip = b.dataset.batchTip || b.dataset.tip || b.title || b.textContent || "";
       if(col.key === "msg") out.push({sid, label: cs + (route ? " " + route : ""), kind: cmpBatchKindLabel(b.dataset.msgKind || b.textContent), detail: cmpBatchDetail(tip, b.dataset.msgKind || ""), on: true, blocked: b.dataset.msgBlocked === "1"});
       else out.push({sid, label: cs + (route ? " " + route : ""), detail: tip, on: true});
     }

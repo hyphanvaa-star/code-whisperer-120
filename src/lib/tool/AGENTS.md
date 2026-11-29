@@ -1,4 +1,5 @@
 ## Tool rules
+- Compare message cells keep their compact batch summary in `data-batch-tip` independently of the detailed hover, so hover changes never expand the batch table's content column.
 - PIB/WX table completion uses `port/pibwx_attach_state.ts`: an attach skip for a file already on the sector emits `attached: true, new: false`, and rows loaded from the board mark kinds FliteBrief already has, so present files count as done and the retry loop never re-downloads them.
 - NOTAM vertical units share browser-safe `port/notam_altitude.ts`; explicit metres convert to feet, Q-line numbers stay FL, and an AGL ceiling cannot clear a flight by comparison to FL without terrain elevation, so approach warnings are not dropped by a datum mismatch.
 - Aerodrome closure and alternate-only availability share browser-safe `port/ad_availability.ts` in assessment, headings, verdicts and the HTML shim, so alternate limitations cannot become DEP/ARR closure alarms.

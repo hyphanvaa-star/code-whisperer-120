@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.33: trả cột Nội dung thay đổi trong bảng điện văn về nội dung ngắn cũ; thông tin các bản chỉ hiện khi rê chuột, chưa publish.
 - [x] V 8.32: hover điện văn gộp giờ/tàu mỗi mục một dòng; có ETD bỏ STD, không đổi chỉ hiện một giá trị, đổi hiện trước → sau; chưa publish.
 - [x] V 8.31: hover điện văn hiện STD/ETD và tàu của từng bản Crewlist/FPL, cả khi không đổi; giữ màu và Ack. 27 kiểm thử đạt, bảng mẫu trong trình duyệt đã xác nhận; chưa publish.
 - [x] V 8.30: FPL VER đổi khớp giờ/tàu Crewlist hiện tại thì đỏ dù các Crewlist gần nhất không đổi; giữ Ack và điều kiện CHG xanh lá. 44 kiểm thử đạt; bảng mẫu trong trình duyệt xác nhận cam → đỏ → Ack ẩn. Phiên thử bị đưa về đăng nhập, chưa kiểm tra chuyến thật JACK; chưa publish.

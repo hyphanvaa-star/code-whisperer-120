@@ -753,6 +753,7 @@ function cmpMsgPaint(r){
   b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem && !mem.done ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
     + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "")
     + (msgSrc === "crew" ? " · Nguồn: Crewlist (FPL VER chưa đổi)" : msgSrc === "both" ? " · Nguồn: Crewlist + FPL VER" : msgSrc === "fpl" ? " · Nguồn: FPL VER (Crewlist không đổi)" : "") + " · Bấm để soạn điện văn";
+  b.dataset.batchTip = b.dataset.tip;
   const sourceDetail = (label, before, after, diff) => {
     const lines = [label, "Bản trước: " + (before || "Chưa đọc được"), "Bản mới: " + (after || "Chưa đọc được")];
     const time = value => String(value || "").trim() || "—";
