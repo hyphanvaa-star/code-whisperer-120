@@ -45,12 +45,25 @@ export function cmpAviOperation(kind: string): 'CHG' | 'DLA' | null {
 }
 
 /** Remember a live Crewlist≠FliteBrief aircraft change so CHG survives once the new CFP carries the Crewlist aircraft. */
-export function cmpRegMemory(prev: { old: string; new: string } | null | undefined, live: { changed?: boolean; old?: unknown; new?: unknown } | null | undefined, reg: { verdict?: unknown; excel?: unknown } | null | undefined): { old: string; new: string } | null {
+export type CmpRegMem = { old: string; new: string; done?: boolean };
+/** `done` = the dispatcher acknowledged this aircraft change: it stays settled (never revived by the same target
+ *  aircraft) so a later delay is a plain DLA; a different target aircraft is a new change and replaces it. */
+export function cmpRegMemory(prev: CmpRegMem | null | undefined, live: { changed?: boolean; old?: unknown; new?: unknown } | null | undefined, reg: { verdict?: unknown; excel?: unknown } | null | undefined): CmpRegMem | null {
   const norm = (v: unknown) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (live && live.changed && norm(live.old) && norm(live.new) && norm(live.old) !== norm(live.new)) return { old: String(live.old).trim(), new: String(live.new).trim() };
+  if (live && live.changed && norm(live.old) && norm(live.new) && norm(live.old) !== norm(live.new)) {
+    if (prev && prev.done && norm(prev.new) === norm(live.new)) return prev;
+    return { old: String(live.old).trim(), new: String(live.new).trim() };
+  }
   if (!prev) return null;
   if (!reg || !reg.verdict || !norm(reg.excel)) return prev;
   return norm(reg.excel) === norm(prev.new) ? prev : null;
+}
+
+/** An aircraft change still needs a CHG unless the dispatcher already acknowledged a change to that same aircraft. */
+export function cmpRegOpen(mem: CmpRegMem | null | undefined, change: { new?: unknown } | null | undefined): boolean {
+  const norm = (v: unknown) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!mem || !mem.done) return true;
+  return !!change && !!norm(change.new) && norm(change.new) !== norm(mem.new);
 }
 
 /** Crewlist ETD later than STD (local HH:MM, same day or past midnight) by at least 15 min → delay minutes, else 0. */
@@ -71,13 +84,13 @@ export function cmpDelayKind(raw: unknown, crewDelay: { changed?: boolean } | nu
 
 /** Aircraft-change memory is keyed by sector ID + callsign, so a delay that moves the FliteBrief STD keeps it.
  *  Older keys also carried the STD: accept one for the same sector within 24 h so existing memory survives. */
-export function cmpRegMemFind(store: Record<string, { old: string; new: string } | undefined> | null | undefined, id: unknown, callsign: unknown, std: unknown): { key: string; value: { old: string; new: string } } | null {
+export function cmpRegMemFind(store: Record<string, CmpRegMem | undefined> | null | undefined, id: unknown, callsign: unknown, std: unknown): { key: string; value: CmpRegMem } | null {
   if (!store) return null;
   const key = JSON.stringify([id, callsign]);
   const own = store[key];
   if (own) return { key, value: own };
   const time = new Date(String(std || '')).getTime();
-  const hits: { key: string; value: { old: string; new: string } }[] = [];
+  const hits: { key: string; value: CmpRegMem }[] = [];
   for (const k of Object.keys(store)) {
     let a: unknown;
     try { a = JSON.parse(k); } catch { continue; }
@@ -278,6 +291,7 @@ const cmpChgFbReady = ${cmpChgFbReady.toString()};
 const cmpMsgKind = ${cmpMsgKind.toString()};
 const cmpAviOperation = ${cmpAviOperation.toString()};
 const cmpRegMemory = ${cmpRegMemory.toString()};
+const cmpRegOpen = ${cmpRegOpen.toString()};
 const cmpCrewDelayMin = ${cmpCrewDelayMin.toString()};
 const cmpDelayKind = ${cmpDelayKind.toString()};
 const cmpRegMemFind = ${cmpRegMemFind.toString()};
@@ -677,10 +691,13 @@ function cmpMsgPaint(r){
   const mem = f ? cmpRegMemory(memPrev && memPrev.value, liveRow && liveRow.reg, liveRow ? g : null) : null;
   if(f && memPrev && memPrev.key !== memKey) cmpRegMemSave(memPrev.key, null);
   if(f && JSON.stringify(mem || null) !== JSON.stringify(cmpRegMem[memKey] || null)) cmpRegMemSave(memKey, mem);
-  const acChg = (row && cmpAircraftChange(row.reg)) || (crewRow && cmpAircraftChange(crewRow.reg)) || !!(liveRow && liveRow.reg.changed) || !!mem;
+  // An acknowledged aircraft change is settled: the same target aircraft never turns a later delay into CHG DLA again.
+  const acChg = (row && cmpAircraftChange(row.reg) && cmpRegOpen(mem, row.reg)) || (crewRow && cmpAircraftChange(crewRow.reg) && cmpRegOpen(mem, crewRow.reg)) || !!(liveRow && liveRow.reg.changed && cmpRegOpen(mem, liveRow.reg)) || !!(mem && !mem.done);
   const kind = cmpMsgKind(raw, !!acChg);
   if(!kind) return;
-  const ackKey = "m|" + JSON.stringify([f.id, f.callsign, f.std, kind, row && row.reg, crewRow && crewRow.reg, mem || (liveRow && liveRow.reg.changed ? liveRow.reg : null)]);
+  // After a settled aircraft change the key also carries the Crewlist ETD, so a further delay raises DLA again.
+  const ackKeyOf = (k, m) => "m|" + JSON.stringify([f.id, f.callsign, f.std, k, row && row.reg, crewRow && crewRow.reg, m || (liveRow && liveRow.reg.changed ? liveRow.reg : null)].concat(m && m.done ? [String(r.crew_etd || "")] : []));
+  const ackKey = ackKeyOf(kind, mem);
   if(cmpAckHas(ackKey)) return;
   const b = document.createElement("button"); b.type = "button"; b.className = "cmp-msg-quick";
   b.textContent = kind === "CHG A/C" ? "CHG" : kind;
@@ -689,7 +706,7 @@ function cmpMsgPaint(r){
   const fbOk = kind.indexOf("CHG") === 0 && !(liveRow && liveRow.reg.changed) && cmpChgFbReady(g, newReg, !!(aimsChk && aimsChk.regOk));
   if(fbOk) b.classList.add("cmp-msg-ok");
   if(cmpAviOperation(kind) === "CHG" && !fbOk) b.dataset.msgBlocked = "1";
-  b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
+  b.dataset.tip = (crewDly ? "Crewlist delay " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.from) || r.crew_std || "") + " → " + ((crewRow && crewRow.delay && crewRow.delay.changed && crewRow.delay.to) || r.crew_etd || "") + (mem && !mem.done ? " · đổi tàu " + mem.old + " → " + mem.new : "") + ": " : fplRaw ? "FPL mới so với FPL cũ: " : liveRow && liveRow.reg.changed ? "Crewlist " + liveRow.reg.new + " khác FliteBrief " + liveRow.reg.old + ": " : mem ? "Crewlist đổi tàu " + mem.old + " → " + mem.new + ": " : "Crewlist đổi tàu: ") + kind
     + (fbOk ? " · FliteBrief đã lên đúng tàu Crewlist " + ((g && g.excel) || newReg) : kind.indexOf("CHG") === 0 ? " · FliteBrief chưa lên đúng tàu Crewlist" : "") + " · Bấm để soạn điện văn";
   b.setAttribute("aria-label", "Soạn " + kind + " " + f.callsign);
   b.disabled = menu.disabled;
@@ -697,7 +714,18 @@ function cmpMsgPaint(r){
   b.dataset.msgKind = kind;
   b._cmpAviItem = () => { const x = cmpActionFlight(r); return x ? {sector_id:x.id, flt:x.callsign, date:new Date(x.std).toISOString().slice(0,10), dep:r.dep, arr:r.arr} : null; };
   b.onclick = ev => {ev.stopPropagation(); return b._cmpMessageOpen("AMHS");};
-  b._cmpAck = () => { cmpAckAdd(ackKey); cmpMsgPaint(r); };
+  b._cmpAck = () => {
+    cmpAckAdd(ackKey);
+    const chg = (mem && mem.new && mem) || (liveRow && liveRow.reg.changed && liveRow.reg) || (crewRow && cmpAircraftChange(crewRow.reg) && crewRow.reg) || (row && cmpAircraftChange(row.reg) && row.reg) || null;
+    if(acChg && chg && chg.new){
+      const settled = {old: String(chg.old || "").trim(), new: String(chg.new).trim(), done: true};
+      cmpRegMemSave(memKey, settled);
+      // The delay part of an acknowledged CHG DLA is acknowledged with it.
+      const rest = cmpMsgKind(raw, false);
+      if(rest) cmpAckAdd(ackKeyOf(rest, settled));
+    }
+    cmpMsgPaint(r);
+  };
   td.prepend(b);
 }
 /* Pop-up action buttons: a real click splits the button into Ack (hide the warning for this change) and the main action.

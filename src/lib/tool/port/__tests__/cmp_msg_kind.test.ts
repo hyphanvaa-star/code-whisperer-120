@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cmpCrewDelayMin, cmpDelayKind, cmpMsgKind, cmpRegMemFind, cmpRegMemory, patchCmpSyncPage } from '../cmp_sync';
+import { cmpCrewDelayMin, cmpDelayKind, cmpMsgKind, cmpRegMemFind, cmpRegMemory, cmpRegOpen, patchCmpSyncPage } from '../cmp_sync';
 
 describe('Compare ATC message keeps CHG DLA after the corrected CFP is pushed', () => {
   it('DLA plus an aircraft change is CHG DLA', () => {
@@ -60,5 +60,31 @@ describe('VJ849: aircraft change + delay keeps CHG DLA', () => {
     const store = { [JSON.stringify([64200, 'VJC849', '2026-11-22T00:50:00Z'])]: { old: 'A', new: 'B' } };
     expect(cmpRegMemFind(store, 64201, 'VJC849', '2026-11-22T00:50:00Z')).toBeNull();
     expect(cmpRegMemFind(store, 64200, 'VJC849', '2026-11-24T02:10:00Z')).toBeNull();
+  });
+});
+
+describe('acknowledged aircraft change is settled (VJC387: later delay is DLA, not CHG DLA)', () => {
+  const done = { old: 'VN-A640', new: 'VN-A668', done: true };
+  it('settled change is kept while FliteBrief and Crewlist stay on that aircraft', () => {
+    expect(cmpRegMemory(done, { changed: false }, { verdict: 'x', excel: 'VN-A668' })).toEqual(done);
+  });
+  it('same target aircraft never reopens the change', () => {
+    expect(cmpRegOpen(done, { new: 'VN-A668' })).toBe(false);
+    expect(cmpRegOpen(done, { new: 'vna668' })).toBe(false);
+    expect(cmpRegMemory(done, { changed: true, old: 'VN-A640', new: 'VN-A668' }, null)).toEqual(done);
+    expect(cmpMsgKind('DLA', false)).toBe('DLA');
+  });
+  it('a different aircraft is a new change', () => {
+    expect(cmpRegOpen(done, { new: 'VN-A699' })).toBe(true);
+    const next = cmpRegMemory(done, { changed: true, old: 'VN-A668', new: 'VN-A699' }, null);
+    expect(next).toEqual({ old: 'VN-A668', new: 'VN-A699' });
+    expect(cmpRegOpen(next, { new: 'VN-A699' })).toBe(true);
+  });
+  it('unacknowledged memory still keeps CHG DLA', () => {
+    expect(cmpRegOpen({ old: 'VN-A512', new: 'VN-A523' }, { new: 'VN-A523' })).toBe(true);
+    expect(cmpRegOpen(null, { new: 'VN-A523' })).toBe(true);
+  });
+  it('Crewlist leaves the settled aircraft → settlement dropped', () => {
+    expect(cmpRegMemory(done, { changed: false }, { verdict: 'x', excel: 'VN-A640' })).toBeNull();
   });
 });

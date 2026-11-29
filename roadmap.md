@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.24: Flight Supervisor — Ack nút Đổi BF về xám bình thường (không xanh); Ack điện đổi tàu thì delay sau chỉ là DLA, không còn CHG DLA;
 - [x] V 8.23: bảng PIB/WX — file đã có sẵn trên FliteBrief hiện xanh "đã có file" thay vì kẹt "đã tải · chờ đính kèm", vòng lặp 15 phút không tải lại; nạp chuyến hiện luôn ô đã có PIB/WX. Kiểm thử đạt; chưa thử ca thật, chưa publish.
 - [x] V 8.22: đọc mét đúng sang feet, giữ AGL khác FL/AMSL; khi thiếu cao độ địa hình không bỏ vùng AGL chỉ vì FL cao hơn số quy đổi; polygon/line giữ đúng điểm tiếp cận. Kiểm thử NOTAM và nhãn trang phục vụ đạt; chưa publish.
 - [ ] V 8.22: xác nhận NOTAM A4664/26 trên chuyến thật của JACK — không cấp được phiên JACK; tài khoản thử không vào được bảng khai thác.

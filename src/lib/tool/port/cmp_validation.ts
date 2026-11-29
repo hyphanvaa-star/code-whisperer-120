@@ -86,11 +86,14 @@ export function patchCmpValidationPage(html: string): string {
         briefButton.onclick = ev => { ev.stopPropagation(); if(!briefButton.disabled) bsOpen(actionRow, briefButton); };
         vPaintDone("brief", actionRow, briefButton);
         briefButton.dataset.twoLabel = "Đổi BF";
+        // Ack only silences the warning: the button goes back to its normal idle look. Green "done" is kept for a briefing that was really replaced.
+        const briefAcked = () => { try{ return typeof cmpAckHas === "function" && cmpAckHas("b|" + vDoneKey("brief", actionRow)); }catch(_){ return false; } };
         briefButton._cmpAck = () => {
-          vMarkDone("brief", actionRow, briefButton);
           try{ cmpAckAdd("b|" + vDoneKey("brief", actionRow)); }catch(_){}
+          briefButton.disabled = true;
+          briefButton.title = "Đã Ack — không cần đổi Briefing";
         };
-        try{ if(typeof cmpAckHas === "function" && cmpAckHas("b|" + vDoneKey("brief", actionRow))) vMarkDone("brief", actionRow, briefButton); }catch(_){}
+        briefButton._cmpAcked = briefAcked;
         briefCell.appendChild(briefButton);
         briefCell._cmpBrief = {row: actionRow, button: briefButton};
       }else briefCell.textContent = "—";
@@ -448,8 +451,9 @@ function cmpRegPaint(r){
   const action = cell && cell._cmpBrief;
   if(action){
     action.row.reg.changed = state.changed;
-    action.button.disabled = !state.changed || action.button.classList.contains("done");
-    action.button.title = state.changed ? "Đổi Briefing theo tàu hiện tại " + f.reg : "Không đổi tàu — không cần đổi Briefing";
+    const acked = typeof action.button._cmpAcked === "function" && action.button._cmpAcked();
+    action.button.disabled = !state.changed || acked || action.button.classList.contains("done");
+    action.button.title = acked ? "Đã Ack — không cần đổi Briefing" : state.changed ? "Đổi Briefing theo tàu hiện tại " + f.reg : "Không đổi tàu — không cần đổi Briefing";
   }
 }
 function cmpRegRepaint(){
