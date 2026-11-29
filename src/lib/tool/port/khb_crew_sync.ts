@@ -47,8 +47,26 @@ async function ftReadCrewChanges(source){
     if(!result.ok || diff.error) throw new Error(diff.error || "Chưa đối chiếu được hai Crewlist.");
     rows = diff.rows || [];
   }
+  // Catch up rows whose last processed Crewlist is older than the predecessor
+  // (KHB closed or another tab loaded intermediate files), so a change in a
+  // skipped pair still shows until Ack instead of turning white.
+  const since = {};
+  const at = files.indexOf(current);
+  const lagging = [...new Set((typeof ftRows !== "undefined" ? ftRows : []).filter(Boolean).map(f => ftSt(f).src).filter(Boolean))]
+    .filter(name => name !== source && (!older || name !== older.name) && !/\bVER\s*\d+|FLIGHT\s*PLAN|\bFPL\b/i.test(name))
+    .map(name => files.find(f => f.name === name))
+    .filter(f => f && files.indexOf(f) > at && (f.operating_days || []).some(d => (current.operating_days || []).includes(d)))
+    .slice(0, 3);
+  for(const base of lagging){
+    try{
+      const params = new URLSearchParams({old: base.name, new: current.name});
+      const result = await fetch("/api/version/diff?" + params);
+      const diff = await result.json();
+      if(result.ok && !diff.error) since[base.name] = diff.rows || [];
+    }catch(e){}
+  }
   if(seq !== ftCrewChangesSeq) return false;
-  ftCrewChanges = {source, pair: JSON.stringify([older || null, current]), rows};
+  ftCrewChanges = {source, pair: JSON.stringify([older || null, current]), rows, since};
   return true;
 }
 function ftApplyCrewDiff(src, identityOnly){
@@ -66,7 +84,8 @@ function ftApplyCrewDiff(src, identityOnly){
     const nf = exact.find(c => norm(c.etd) === norm(f.etd)) || (exact.length === 1 ? exact[0] : null);
     const route = norm((nf || f).dep) + "-" + norm((nf || f).arr);
     const day = String((nf || f).date || "").slice(0, 5);
-    const matches = !identityOnly && ftCrewChanges ? ftCrewChanges.rows.filter(r => digits(r.flt) === digits(f.flt) && norm(r.route) === route && r.day_new === day) : [];
+    const pool = !identityOnly && ftCrewChanges ? ((st.src && ftCrewChanges.since && ftCrewChanges.since[st.src]) || ftCrewChanges.rows) : [];
+    const matches = !identityOnly && ftCrewChanges ? pool.filter(r => digits(r.flt) === digits(f.flt) && norm(r.route) === route && r.day_new === day) : [];
     const hit = matches.length === 1 ? matches[0] : null;
     if(nf){
       const before = {}; for(const [key] of FT_CHG_KEYS) before[key] = st[key];
