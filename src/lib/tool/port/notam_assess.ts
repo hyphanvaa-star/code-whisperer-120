@@ -249,6 +249,11 @@ export interface Schedule { clauses: Clause[]; exc: Clause | null; unsupported: 
 const DAY3 = "MON|TUE|WED|THU|FRI|SAT|SUN";
 const MON3 = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC";
 const TIME_PT = "\\d{4}|SR|SS";
+// Keep both dated endpoints in one token before the clause reader splits on spaces.
+const MONTH_RANGE = new RegExp(`\\b(${MON3})\\s*(\\d{1,2})\\s*(?:-|/|TO)\\s*(${MON3})\\s*(\\d{1,2})\\b`, "g");
+const MONTH_RANGE_TOKEN = new RegExp(`^(${MON3})(\\d{1,2})-(${MON3})(\\d{1,2})$`);
+// Yearless day selectors include Feb 29; B/C validity and the actual UTC date gate the year.
+const MONTH_DAYS = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /**
  * Item D is free text: rewrite the common spellings into the compact form the clause reader knows
  * (MON, NOV, 1830-2230) and drop linking words that carry no meaning. Words that could change the
@@ -283,7 +288,7 @@ export function parseSchedule(raw: unknown): Schedule {
   if (ei >= 0) { exc = t.slice(ei + 3); t = t.slice(0, ei); }
   const unsupported: string[] = [];
   const parseClauses = (txt: string, needTimes: boolean): Clause[] => {
-    const toks = txt.replace(/,/g, " ").replace(/\s*-\s*/g, "-").replace(/\s*\/\s*/g, "-").replace(/\bTO\b/g, "-").replace(/\s*-\s*/g, "-").split(" ").filter(Boolean);
+    const toks = txt.replace(MONTH_RANGE, "$1$2-$3$4").replace(/,/g, " ").replace(/\s*-\s*/g, "-").replace(/\s*\/\s*/g, "-").replace(/\bTO\b/g, "-").replace(/\s*-\s*/g, "-").split(" ").filter(Boolean);
     const out: Clause[] = [];
     let cur: Clause = { wd: null, days: null, times: [] };
     let month = 0;
@@ -298,6 +303,24 @@ export function parseSchedule(raw: unknown): Schedule {
         continue;
       }
       if (cur.times.length) flush();
+      if ((m = MONTH_RANGE_TOKEN.exec(tok))) {
+        const startMonth = MON[m[1] ?? ""], endMonth = MON[m[3] ?? ""];
+        const startDay = Number(m[2]), endDay = Number(m[4]);
+        if (!startMonth || !endMonth || startDay < 1 || endDay < 1 ||
+            startDay > (MONTH_DAYS[startMonth] ?? 0) || endDay > (MONTH_DAYS[endMonth] ?? 0) ||
+            (startMonth === endMonth && endDay < startDay)) {
+          unsupported.push(tok); continue;
+        }
+        cur.days ??= new Set();
+        for (let mo = startMonth; ; mo = mo % 12 + 1) {
+          const first = mo === startMonth ? startDay : 1;
+          const last = mo === endMonth ? endDay : (MONTH_DAYS[mo] ?? 0);
+          for (let d = first; d <= last; d++) cur.days.add(`${mo}:${d}`);
+          if (mo === endMonth) break;
+        }
+        month = endMonth;
+        continue;
+      }
       if ((m = /^(MON|TUE|WED|THU|FRI|SAT|SUN)(?:-(MON|TUE|WED|THU|FRI|SAT|SUN))?$/.exec(tok))) {
         cur.wd ??= new Set();
         const a = WD[m[1]!]!, b = m[2] ? WD[m[2]]! : a;
