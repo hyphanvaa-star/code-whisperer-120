@@ -22,6 +22,7 @@ import specialRulesScript from '@/lib/special-rules.js?raw';
 import stormToolbarScript from '@/tool/storm-toolbar.js?raw';
 import databaseTabScript from '@/tool/database-tab.js?raw';
 import dbAccessScript from '@/tool/db-access.js?raw';
+import taxiImportScript from '@/tool/taxi-import.js?raw';
 import aipSupDbScript from '@/tool/aip-sup-db.js?raw';
 import manualAreaScript from '@/tool/manual-area.js?raw';
 import sigmetLayerScript from '@/tool/sigmet-layer.js?raw';
@@ -2798,7 +2799,7 @@ function ftRender(){
 .dbx-t{font-size:17px;font-weight:800;color:#0f172a}
 .dbx-d{font-size:13px;color:#64748b;line-height:1.4;flex:1}
 .dbx-go{font-size:12px;font-weight:700;color:var(--c);margin-top:4px}
-</style><script>window.__namedAirspaceCatalogue=${JSON.stringify([...enrCatalogue(), ...auDahCatalogue()]).replace(/</g, '\\u003c')};</script><script>window.__airportCatalogue=${JSON.stringify(airportCatalogue())};</script><script>${databaseTabScript}</script><script>${aipSupDbScript}</script><script>window.__aftnSuppliedBook=${JSON.stringify(aftnAddresses).replace(/</g, '\\u003c')};</script><script>${dbAccessScript}</script></body>`)
+</style><script>window.__namedAirspaceCatalogue=${JSON.stringify([...enrCatalogue(), ...auDahCatalogue()]).replace(/</g, '\\u003c')};</script><script>window.__airportCatalogue=${JSON.stringify(airportCatalogue())};</script><script>${databaseTabScript}</script><script>${aipSupDbScript}</script><script>window.__aftnSuppliedBook=${JSON.stringify(aftnAddresses).replace(/</g, '\\u003c')};</script><script>${dbAccessScript}</script><script>${taxiImportScript}</script></body>`)
     .replace(/function moveTafTip\(ev\)\{[\s\S]*?\n\}/, `function moveTafTip(ev){
   const el = tafTipEl();
   if(!el.classList.contains("show")) return;
@@ -3504,7 +3505,9 @@ function nmPaintPinBar(n, place){`)
     // V 8.18: tạm dừng toàn bộ AviWeb (Check ATC, Submit FPL, điện DLA/CHG qua AviWeb) bằng công tắc port/aviweb_pause.ts; AMHS giữ nguyên.
     // Server presence owns NOTAM retention; disable the delayed browser-local deletion race.
     .replace(/\(function\(\)\{ try\{\s*const K = "nmPinsAlive:"[\s\S]*?\}\)\(\);/, '')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.37')
+    // V 8.38: bảng Taxi fuel có nút Nhập Excel — đọc file Taxi-out Fuel theo quý vào bảng để xem trước, bấm Lưu mới ghi (port/taxi_import.ts).
+    .replace('body: JSON.stringify({rows: ftReadTaxi(), months: months})', 'body: JSON.stringify({rows: ftReadTaxi(), months: months, source: window.__taxiImportSource || ""})')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.38')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

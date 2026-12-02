@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.38: bảng Taxi fuel có nút Nhập Excel (Admin) — đọc file Taxi-out Fuel theo quý, điền 3 tháng từng sân bay để xem trước, bấm Lưu mới ghi; bảng chỉ còn dòng trong file (dòng tự thêm bị thay, theo lựa chọn của user); chưa publish.
 - [x] V 8.36: Đổi BF hoàn tất giữ xanh sáng để mở Ack; Ack về bình thường và giữ sau vẽ lại, không đổi BF lần nữa. 36 kiểm thử đạt; mã trang phục vụ đã thử trong bảng mẫu trình duyệt, không lỗi; chưa publish.
 - [ ] V 8.36: xác nhận trên chuyến thật JACK — không cấp được phiên JACK, tài khoản thử bị đưa về đăng nhập; chưa thực hiện đổi BF khai thác thật.
 - [x] V 8.35: sửa lịch NOTAM D) vắt tháng NOV 27–DEC 01; 351 kiểm thử NOTAM đạt, giữ nguyên biên giờ/độ trễ; trang phục vụ V 8.35, chưa publish. Chưa xác nhận chuyến thật JACK vì không cấp được phiên tài khoản.

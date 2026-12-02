@@ -1,5 +1,7 @@
 import type { Ctx, Jobs, Routes } from "../types";
-import { getJson, setJson } from "../store.server";
+import { getJson, setJson, isAdmin } from "../store.server";
+import { taxiFromSheets } from "../port/taxi_import";
+import { rawXlsx } from "../port/excelcmp_reader";
 import * as ft from "../port/fpl_tool";
 import * as atcChg from "../port/atc_chg";
 import rawSeed from "../data/fpl_tool.json";
@@ -171,10 +173,28 @@ export const routes: Routes = {
     const body = await ctx.json();
     const old = await loadTaxiDoc(ctx);
     const months = Array.isArray(body?.months) ? body.months.map((m: any) => String(m)) : undefined;
-    const doc = ft.save_taxi(old, readRows(body), months);
+    const doc = ft.save_taxi(old, readRows(body), months, typeof body?.source === "string" ? body.source.slice(0, 200) : undefined);
     await setJson(ctx, "fpl.taxi_fuel", doc);
     const labels = ft.taxiMonthLabels(doc);
     return { ok: true, rows: doc.rows || [], months: labels, month: labels[ft.taxiActiveIndex(doc)] };
+  },
+
+  // Reads the quarterly Excel into table rows for review; nothing is stored until the admin presses Lưu.
+  "POST /api/fpltext/taxi/import": async (ctx) => {
+    if (!(await isAdmin(ctx))) return { error: "Chỉ Admin được nhập bảng Taxi fuel." };
+    const buf = await ctx.request.arrayBuffer();
+    if (!buf.byteLength) return { error: "Không nhận được nội dung file." };
+    if (buf.byteLength > 5 * 1024 * 1024) return { error: "File quá lớn (giới hạn 5 MB)." };
+    let name = ctx.request.headers.get("x-filename") || "taxi.xlsx";
+    try { name = decodeURIComponent(name); } catch { /* keep raw name */ }
+    if (!/\.(xlsx|xlsm)$/i.test(name)) return { error: "Chỉ nhận file Excel .xlsx hoặc .xlsm." };
+    const sheet = new URL(ctx.request.url).searchParams.get("sheet") || undefined;
+    try {
+      const got = taxiFromSheets(await rawXlsx(buf), sheet ? { sheet } : {});
+      return { ok: true, source: name.slice(0, 200), ...got };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
   },
 
   "GET /api/fpltext/route": async (ctx) => {

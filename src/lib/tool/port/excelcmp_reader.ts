@@ -136,7 +136,7 @@ function decodeCsv(buf: ArrayBuffer): string {
 
 // SheetJS reads cached values (like openpyxl data_only=True) and tolerates
 // files with pictures/drawings/odd styles that crash ExcelJS.
-async function rawXlsx(buf: ArrayBuffer): Promise<Array<[string, unknown[][]]>> {
+export async function rawXlsx(buf: ArrayBuffer): Promise<Array<[string, unknown[][]]>> {
   const XLSX = await import("xlsx");
   let wb;
   try {

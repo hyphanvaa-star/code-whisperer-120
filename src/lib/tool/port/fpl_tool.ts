@@ -269,7 +269,7 @@ export function taxiActiveIndex(doc: Raw | null | undefined): number {
   return idx >= 0 ? idx : 0;
 }
 
-export function save_taxi(oldDoc: Raw, rows: Raw[], months?: string[]): Raw {
+export function save_taxi(oldDoc: Raw, rows: Raw[], months?: string[], source?: string): Raw {
   const out: Raw[] = [];
   let apt = "";
   for (const rec of rows || []) {
@@ -291,7 +291,7 @@ export function save_taxi(oldDoc: Raw, rows: Raw[], months?: string[]): Raw {
     const v = String((months || [])[i] || "").trim().toUpperCase();
     return v || taxiMonthLabels(oldDoc)[i];
   });
-  const doc: Raw = { month: "OCT", months: labels, source: oldDoc.source || "", standard: TAXI_STANDARD, rows: out };
+  const doc: Raw = { month: "OCT", months: labels, source: String(source || "").trim() || oldDoc.source || "", standard: TAXI_STANDARD, rows: out };
   doc.month = labels[taxiActiveIndex(doc)];
   return doc;
 }
