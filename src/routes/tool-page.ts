@@ -3504,7 +3504,7 @@ function nmPaintPinBar(n, place){`)
     // V 8.18: tạm dừng toàn bộ AviWeb (Check ATC, Submit FPL, điện DLA/CHG qua AviWeb) bằng công tắc port/aviweb_pause.ts; AMHS giữ nguyên.
     // Server presence owns NOTAM retention; disable the delayed browser-local deletion race.
     .replace(/\(function\(\)\{ try\{\s*const K = "nmPinsAlive:"[\s\S]*?\}\)\(\);/, '')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.36')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.37')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.

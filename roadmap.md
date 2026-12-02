@@ -394,3 +394,4 @@
 - [x] V 8.15: TAF tự nạp mỗi 30 phút khi web đang mở (lỗi thì thử lại sau 5 phút); sửa lỗi bấm nút TAF báo "Internal s..." — nhật ký thay đổi TAF tự sinh phình ~40 MB làm máy chủ hết bộ nhớ, đã xoá và ngừng ghi. Chưa publish.
 - [x] V 8.25: Flight Planning giữ cam/xanh lá chờ Ack cho chuyến đổi tàu/crew/giờ dù bảng bỏ lỡ bản Crewlist ở giữa (so lại từ bản nó xử lý gần nhất). Chưa publish.
 - [x] V 8.34: NOTAM Library dọn trên máy chủ sau >2 giờ offline trước khi đọc/cập nhật dấu hoạt động; dùng lịch dọn hiện có, bỏ lệnh xóa chậm của trình duyệt. 27 kiểm thử đạt; tài khoản thử xác nhận ghim cũ rỗng và ghim mới giữ nguyên; chưa publish.
+- [x] V 8.37: OpsCore OOOI/STATUS hiện lại (sortField ScheduledDepartureTime thay departureTime bị HTTP 500); chép tài khoản OpsCore mới sang user chưa có tài khoản riêng. Secret mặc định của đội vẫn là tài khoản cũ (401). Chưa publish.

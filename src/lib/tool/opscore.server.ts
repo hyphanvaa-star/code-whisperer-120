@@ -14,6 +14,8 @@ export type Track = {
 const BASE = "https://vjc.flighttracking.opscore.collins.com";
 const TENANT = "vjc";
 const TTL_S = 30;
+// OpsCore sorts by DTO property name; the old "departureTime" now returns HTTP 500.
+const SORT_FIELD = "ScheduledDepartureTime";
 const PAGE_SIZE = 25, MAX_PAGES = 48, START_MIN = -24 * 60, END_MIN = 18 * 60;
 const MAX_STD_SKEW_S = 8 * 3600, EARLY_OFF_S = 2 * 3600;
 const LABELS: Record<string, string> = {
@@ -68,7 +70,7 @@ export async function fetchSchedule(): Promise<Track[]> {
   for (let page = 1; page <= MAX_PAGES; page++) {
     const r = await fetch(`${BASE}/api/flightinformation/schedule`, {
       method: "POST", headers: H({ Authorization: `Bearer ${token}` }),
-      body: JSON.stringify({ sortField: "departureTime", sortOrder: "asc", page, pageSize: PAGE_SIZE, startMinutes: START_MIN, endMinutes: END_MIN, filters: {} }),
+      body: JSON.stringify({ sortField: SORT_FIELD, sortOrder: "asc", page, pageSize: PAGE_SIZE, startMinutes: START_MIN, endMinutes: END_MIN, filters: {} }),
     });
     if (r.status >= 400) throw new Error(`OpsCore schedule HTTP ${r.status}`);
     const d = (await r.json()) as Record<string, unknown> | unknown[];
