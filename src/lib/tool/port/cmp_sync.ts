@@ -817,6 +817,8 @@ function cmpTwoOpen(b){
   ack.onclick = ev => { ev.stopPropagation(); w.remove(); b.style.display = ""; b._cmpAck(); };
   go.onclick = ev => { ev.stopPropagation(); w.remove(); b.style.display = ""; if(typeof b.onclick === "function") b.onclick(ev); };
   w.append(ack, go);
+  // A completed briefing only needs acknowledgement, never another replacement.
+  if(b.classList.contains("done") && b.closest("td[data-cmp-brief-sid]")) go.remove();
   if(typeof b._cmpMessageOpen === "function"){
     w.classList.add("cmp-two-message");
     go.textContent = "AMHS"; go.title = "Soạn " + b.textContent + " để copy/xuất điện văn AMHS";
@@ -838,7 +840,7 @@ document.addEventListener("click", ev => {
   const inTwo = t.closest(".cmp-two");
   if(inTwo){ cmpTwoClose(inTwo); return; }
   const b = t.closest(CMP_TWO_SEL);
-  if(!b || !b.closest("#cmpBody") || b.disabled || b.classList.contains("done") || typeof b._cmpAck !== "function"){ cmpTwoClose(); return; }
+  if(!b || !b.closest("#cmpBody") || b.disabled || (b.classList.contains("done") && !b.closest("td[data-cmp-brief-sid]")) || typeof b._cmpAck !== "function"){ cmpTwoClose(); return; }
   ev.stopPropagation(); ev.preventDefault();
   cmpTwoOpen(b);
 }, true);

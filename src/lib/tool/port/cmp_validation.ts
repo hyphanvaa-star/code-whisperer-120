@@ -67,7 +67,7 @@ export function patchCmpValidationPage(html: string): string {
     // V 7.52: Verify từ ô Verify (vfCmpOpen) xong thì bỏ tam giác đỏ cục bộ như nút ✔ nhanh; lần làm mới sau FliteBrief còn đỏ thì nút mở lại.
     .replace('        if(okAll) vMarkDone("verify", row, btn);', '        if(okAll){\n          vMarkDone("verify", row, btn);\n          row.ofp_ack = false;\n          for(const f of [...(flights || []), ...(allFlights || [])]) if(f && String(f.id) === String(row.sector_id)) f.ofp_ack = false;\n        }')
     // V 7.52: "đã verify" chỉ giữ CMP_VF_RECHECK_MS; FliteBrief vẫn còn tam giác đỏ sau đó (OFP mới / verify chưa ăn) thì nút Verify bấm lại được.
-    .replace('function vMarkDone(kind, row, btn){\n  vDone.add(vDoneKey(kind, row));', 'const vDoneAt = new Map();\nfunction vMarkDone(kind, row, btn){\n  vDone.add(vDoneKey(kind, row));\n  if(kind === "verify") vDoneAt.set(vDoneKey(kind, row), Date.now());')
+    .replace('function vMarkDone(kind, row, btn){\n  vDone.add(vDoneKey(kind, row));\n  if(!btn) return;\n  btn.classList.add("done");\n  btn.disabled = true;\n}', 'const vDoneAt = new Map();\nfunction vMarkDone(kind, row, btn){\n  vDone.add(vDoneKey(kind, row));\n  if(kind === "verify") vDoneAt.set(vDoneKey(kind, row), Date.now());\n  if(!btn) return;\n  btn.classList.add("done");\n  btn.disabled = !(kind === "brief" && typeof btn._cmpAck === "function");\n  if(!btn.disabled) btn.title = "Đã đổi Briefing · Bấm để Ack (về bình thường)";\n}')
     .replace('function vPaintDone(kind, row, btn){\n  if(!btn || !vDone.has(vDoneKey(kind, row))) return;', 'function vPaintDone(kind, row, btn){\n  if(btn && kind === "verify" && row && row.ofp_ack){\n    const vk = vDoneKey(kind, row);\n    if(vDone.has(vk) && Date.now() - (vDoneAt.get(vk) || 0) > ' + CMP_VF_RECHECK_MS + '){ vDone.delete(vk); vDoneAt.delete(vk); }\n  }\n  if(!btn || !vDone.has(vDoneKey(kind, row))) return;')
     .replace('    tr.onclick = () => {\n      current = r.sector_id;', `    const actionFlight = cmpActionFlight(r);
     const briefCell = document.createElement("td");
@@ -83,17 +83,23 @@ export function patchCmpValidationPage(html: string): string {
         briefButton.disabled = true;
         briefButton.textContent = "Đổi BF";
         briefButton.title = "Đổi Briefing " + actionFlight.callsign + " · " + actionFlight.reg;
-        briefButton.onclick = ev => { ev.stopPropagation(); if(!briefButton.disabled) bsOpen(actionRow, briefButton); };
+        briefButton.onclick = ev => { ev.stopPropagation(); if(briefButton.disabled) return; if(briefButton.classList.contains("done")) briefButton._cmpAck(); else bsOpen(actionRow, briefButton); };
         vPaintDone("brief", actionRow, briefButton);
         briefButton.dataset.twoLabel = "Đổi BF";
         // Ack only silences the warning: the button goes back to its normal idle look. Green "done" is kept for a briefing that was really replaced.
         const briefAcked = () => { try{ return typeof cmpAckHas === "function" && cmpAckHas("b|" + vDoneKey("brief", actionRow)); }catch(_){ return false; } };
         briefButton._cmpAck = () => {
           try{ cmpAckAdd("b|" + vDoneKey("brief", actionRow)); }catch(_){}
+          briefButton.classList.remove("done");
           briefButton.disabled = true;
           briefButton.title = "Đã Ack — không cần đổi Briefing";
         };
         briefButton._cmpAcked = briefAcked;
+        if(briefAcked()) briefButton._cmpAck();
+        else if(briefButton.classList.contains("done")){
+          briefButton.disabled = false;
+          briefButton.title = "Đã đổi Briefing · Bấm để Ack (về bình thường)";
+        }
         briefCell.appendChild(briefButton);
         briefCell._cmpBrief = {row: actionRow, button: briefButton};
       }else briefCell.textContent = "—";
@@ -452,8 +458,10 @@ function cmpRegPaint(r){
   if(action){
     action.row.reg.changed = state.changed;
     const acked = typeof action.button._cmpAcked === "function" && action.button._cmpAcked();
-    action.button.disabled = !state.changed || acked || action.button.classList.contains("done");
-    action.button.title = acked ? "Đã Ack — không cần đổi Briefing" : state.changed ? "Đổi Briefing theo tàu hiện tại " + f.reg : "Không đổi tàu — không cần đổi Briefing";
+    if(acked) action.button.classList.remove("done");
+    const completed = action.button.classList.contains("done");
+    action.button.disabled = acked || (!state.changed && !completed);
+    action.button.title = acked ? "Đã Ack — không cần đổi Briefing" : completed ? "Đã đổi Briefing · Bấm để Ack (về bình thường)" : state.changed ? "Đổi Briefing theo tàu hiện tại " + f.reg : "Không đổi tàu — không cần đổi Briefing";
   }
 }
 function cmpRegRepaint(){

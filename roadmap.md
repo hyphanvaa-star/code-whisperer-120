@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.36: Đổi BF hoàn tất giữ xanh sáng để mở Ack; Ack về bình thường và giữ sau vẽ lại, không đổi BF lần nữa. 36 kiểm thử đạt; mã trang phục vụ đã thử trong bảng mẫu trình duyệt, không lỗi; chưa publish.
+- [ ] V 8.36: xác nhận trên chuyến thật JACK — không cấp được phiên JACK, tài khoản thử bị đưa về đăng nhập; chưa thực hiện đổi BF khai thác thật.
 - [x] V 8.35: sửa lịch NOTAM D) vắt tháng NOV 27–DEC 01; 351 kiểm thử NOTAM đạt, giữ nguyên biên giờ/độ trễ; trang phục vụ V 8.35, chưa publish. Chưa xác nhận chuyến thật JACK vì không cấp được phiên tài khoản.
 - [x] V 8.33: trả cột Nội dung thay đổi trong bảng điện văn về nội dung ngắn cũ; thông tin các bản chỉ hiện khi rê chuột, chưa publish.
 - [x] V 8.32: hover điện văn gộp giờ/tàu mỗi mục một dòng; có ETD bỏ STD, không đổi chỉ hiện một giá trị, đổi hiện trước → sau; chưa publish.
