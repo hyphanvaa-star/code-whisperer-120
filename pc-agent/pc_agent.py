@@ -43,7 +43,7 @@ def _getaddrinfo_skip_bad(host, *a, **kw):
 
 socket.getaddrinfo = _getaddrinfo_skip_bad
 
-VERSION = "6.26"
+VERSION = "6.27"
 POLL_URL = "/api/public/pc-agent/poll"
 REPORT_URL = "/api/public/pc-agent/report"
 POLL_INTERVAL_S = 3
@@ -1652,6 +1652,86 @@ def do_owa_efb(payload: dict, say) -> dict:
         pythoncom.CoUninitialize()
 
 
+RE_CI_SUBJECT = re.compile(r"cost\s*[-_]?\s*(?:index|indices|idx)|\bCI\b|chỉ\s*số\s*chi\s*phí", re.I)
+RE_CI_TEXT = re.compile(r"cost\s*[-_]?\s*(?:index|indices|idx)", re.I)
+CI_MAIL_MAX = 6
+CI_BODY_MAX = 400_000
+
+
+def ci_mail_hit(subject: str, preview: str) -> bool:
+    """Mail có thể là thông báo Cost Index: tiêu đề nhắc cost index / CI, hoặc nội dung nhắc cost index."""
+    return bool(RE_CI_SUBJECT.search(str(subject or "")) or RE_CI_TEXT.search(str(preview or "")))
+
+
+def ci_body_hit(html: str) -> bool:
+    """Chỉ gửi về web những mail có bảng theo loại tàu trong nội dung."""
+    text = str(html or "")
+    return bool(RE_CI_TEXT.search(text) and re.search(r"A\s*3[23][01]", text))
+
+
+def do_owa_ci_mail(payload: dict, say) -> dict:
+    """Tìm mail Cost Index của FOE qua phiên Outlook Web; web tự đọc bảng trong nội dung mail.
+    Chỉ đọc, không đánh dấu hay di chuyển thư."""
+    from urllib.parse import quote
+    config, ow = _load_owa_modules()
+    say("▶ Tìm mail Cost Index trong Outlook Web…")
+    token = ow.ensure_fresh_token(timeout_s=420.0, on_status=lambda m: say(str(m)), cancel=_NoCancel(), force=False)
+    s = ow._rest_session(token)
+    select = "Id,Subject,BodyPreview,ReceivedDateTime"
+    found: dict = {}
+    boxes = []
+    for box in [getattr(config, "OMC_SHARED_MAILBOX", "") or "", ""]:
+        if box not in boxes:
+            boxes.append(box)
+    for box in boxes:
+        label = box or "hộp cá nhân"
+        # $search quét mọi thư mục (rule có thể chuyển mail khỏi Inbox); Inbox gần đây phòng khi tiêu đề viết khác.
+        queries = [("/messages", {"$search": '"%s"' % q, "$top": "50", "$select": select})
+                   for q in ("cost index", "costindex", "cost idx")]
+        queries.append(("/mailfolders/inbox/messages", {"$orderby": "ReceivedDateTime desc", "$top": "200", "$select": select}))
+        for path, params in queries:
+            try:
+                r = s.get(ow.rest_root(box) + path, params=params, timeout=45)
+            except Exception as e:
+                say(f"· lỗi đọc Outlook Web ({label}): {e}")
+                continue
+            if r.status_code != 200:
+                say(f"· Outlook Web {label} {path}: HTTP {r.status_code} {r.text[:160]}")
+                continue
+            for m in r.json().get("value", []):
+                subj = str(m.get("Subject") or "")
+                when = str(m.get("ReceivedDateTime") or "")
+                mid = str(m.get("Id") or "")
+                if mid and ci_mail_hit(subj, m.get("BodyPreview")):
+                    found.setdefault((subj, when), (when, box, mid, subj))
+        say(f"· {label}: {len(found)} mail nhắc Cost Index")
+    mails = []
+    for when, box, mid, subj in sorted(found.values(), reverse=True):
+        if len(mails) >= CI_MAIL_MAX:
+            break
+        try:
+            r = s.get(ow.rest_root(box) + "/messages/" + quote(mid, safe=""),
+                      params={"$select": "Subject,Body,ReceivedDateTime,From"},
+                      headers={"Prefer": 'outlook.body-content-type="html"'}, timeout=45)
+        except Exception as e:
+            say(f"· lỗi đọc mail «{subj}»: {e}")
+            continue
+        if r.status_code != 200:
+            say(f"· mail «{subj}»: HTTP {r.status_code}")
+            continue
+        data = r.json()
+        html = str((data.get("Body") or {}).get("Content") or "")
+        if not ci_body_hit(html):
+            continue
+        sender = ((data.get("From") or {}).get("EmailAddress") or {})
+        mails.append({"subject": subj, "received": when, "html": html[:CI_BODY_MAX],
+                      "from": str(sender.get("Name") or sender.get("Address") or "")})
+        say(f"✓ {subj} ({when[:10]})")
+    if not mails:
+        say("· không thấy mail nào có bảng Cost Index trong nội dung")
+    return {"mails": mails}
+
+
 # Đài khí tượng chỉ có địa chỉ IP — máy chủ web bị chặn, trợ lý gửi request hộ.
 _MET_HOSTS = {"113.161.121.25", "14.177.232.218", "118.69.213.84", "www.metoc.navy.mil", "metoc.navy.mil"}
 _HTTP_SESSIONS: dict = {}
@@ -1700,6 +1780,7 @@ HANDLERS = {
     "outlook_draft": do_outlook_draft,
     "defect_pdf": do_defect_pdf,
     "owa_efb": do_owa_efb,
+    "owa_ci_mail": do_owa_ci_mail,
 }
 
 

@@ -1,6 +1,7 @@
 import type { Ctx, Jobs, Routes } from "../types";
 import { getJson, setJson, isAdmin } from "../store.server";
 import { taxiFromSheets } from "../port/taxi_import";
+import { applyCostIndexMail, pickCostIndexMail, type CiMail } from "../port/cost_index_mail";
 import { rawXlsx } from "../port/excelcmp_reader";
 import * as ft from "../port/fpl_tool";
 import * as atcChg from "../port/atc_chg";
@@ -154,6 +155,45 @@ export const routes: Routes = {
     const doc = ft.save_cost_index(old, readRows(body));
     await setJson(ctx, "fpl.cost_index", doc);
     return { ok: true, rows: doc.rows || [] };
+  },
+
+  // Reads FOE's Cost Index mail through the PC helper's Outlook Web session and lays it over the saved
+  // table for review; nothing is stored until the admin presses Lưu.
+  "POST /api/fpltext/cost/mail": async (ctx) => {
+    if (!(await isAdmin(ctx))) return { error: "Chỉ Admin được cập nhật bảng Cost Index." };
+    const pc = await import("../pcagent.server");
+    if (!pc.agentOnline(await pc.agentInfo(ctx))) {
+      return { error: "Trợ lý PC chưa kết nối — mở trợ lý trên máy công ty rồi thử lại (cần phiên Outlook Web để đọc mail Cost Index)." };
+    }
+    let mails: CiMail[];
+    try {
+      const id = await pc.enqueueDeduped("owa_ci_mail", {}, 60_000);
+      const r = await pc.waitResult(id, 170_000);
+      mails = (Array.isArray(r["mails"]) ? r["mails"] : []).map((m: any) => ({
+        subject: String(m?.subject || ""), received: String(m?.received || ""), html: String(m?.html || ""), from: String(m?.from || ""),
+      }));
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      if (/không biết lệnh/.test(text)) return { error: "Trợ lý PC trên máy này là bản cũ, chưa đọc được mail Cost Index — bấm nhãn AGENT màu cam để cập nhật rồi thử lại." };
+      return { error: text };
+    }
+    const hit = pickCostIndexMail(mails);
+    if (!hit) {
+      return { error: mails.length
+        ? "Thấy " + mails.length + " mail nhắc Cost Index nhưng không mail nào có bảng A320/A321/A330 trong nội dung: " + mails.slice(0, 3).map(m => "«" + m.subject + "»").join(", ") + "."
+        : "Không tìm thấy mail Cost Index nào trong Outlook Web (hộp OMC và hộp cá nhân)." };
+    }
+    const doc = await loadCiDoc(ctx);
+    const merged = applyCostIndexMail((doc.rows || []) as Raw[], hit.rows);
+    const when = new Date(hit.mail.received);
+    const vn = Number.isNaN(when.getTime()) ? "" : new Date(when.getTime() + 7 * 3600_000).toISOString().replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d).*$/, "$4 $3/$2/$1");
+    return {
+      ok: true,
+      subject: hit.mail.subject, from: hit.mail.from || "", received: vn,
+      effective: hit.effective, effective_future: !!hit.effective && hit.effective > new Date().toISOString().slice(0, 10),
+      ignored: hit.ignored, mail_rows: hit.rows.length,
+      rows: merged.rows, changes: merged.changes, added: merged.added, kept: merged.kept,
+    };
   },
 
   "GET /api/fpltext/taxi": async (ctx) => {

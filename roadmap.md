@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.40 / PC 6.27: bảng Cost Index có nút Quét mail FOE — Trợ lý PC tìm mail Cost Index trong Outlook Web (nhiều kiểu tiêu đề), web đọc bảng trong nội dung mail, tô vàng ô đổi, bấm Lưu mới ghi. Kiểm thử + bảng thật với mail mẫu đạt; chưa thử trên hộp thư thật, chưa publish.
+- [ ] V 8.40: thử Quét mail FOE trên hộp thư thật của OMC — cần Admin bấm trên máy có Trợ lý PC 6.27.
 - [x] V 8.39: Taxi fuel tra theo tháng cất cánh UTC của từng chuyến (REQ và kiểm tra CI/Taxi OFP); nạp quý mới thì bảng quý trước được nhớ lại cho chuyến tháng cũ, nên nạp sớm được; chưa publish.
 - [x] V 8.38: bảng Taxi fuel có nút Nhập Excel (Admin) — đọc file Taxi-out Fuel theo quý, điền 3 tháng từng sân bay để xem trước, bấm Lưu mới ghi; bảng chỉ còn dòng trong file (dòng tự thêm bị thay, theo lựa chọn của user); chưa publish.
 - [x] V 8.36: Đổi BF hoàn tất giữ xanh sáng để mở Ack; Ack về bình thường và giữ sau vẽ lại, không đổi BF lần nữa. 36 kiểm thử đạt; mã trang phục vụ đã thử trong bảng mẫu trình duyệt, không lỗi; chưa publish.
