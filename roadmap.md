@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.41: Hiển thị chung bật đúng route khi bấm NOTAM có polygon hoặc tên chuyến; 5 kiểm thử và thử mã trang phục vụ đạt; giữ nguyên đánh giá NOTAM, chưa publish.
+- [ ] V 8.41: xác nhận bản đồ trên chuyến thật JACK — không cấp được phiên JACK; tài khoản thử bị về đăng nhập, thao tác được kiểm tra bằng dữ liệu mẫu.
 - [x] V 8.40 / PC 6.27: bảng Cost Index có nút Quét mail FOE — Trợ lý PC tìm mail Cost Index trong Outlook Web (nhiều kiểu tiêu đề), web đọc bảng trong nội dung mail, tô vàng ô đổi, bấm Lưu mới ghi. Kiểm thử + bảng thật với mail mẫu đạt; chưa thử trên hộp thư thật, chưa publish.
 - [ ] V 8.40: thử Quét mail FOE trên hộp thư thật của OMC — cần Admin bấm trên máy có Trợ lý PC 6.27.
 - [x] V 8.39: Taxi fuel tra theo tháng cất cánh UTC của từng chuyến (REQ và kiểm tra CI/Taxi OFP); nạp quý mới thì bảng quý trước được nhớ lại cho chuyến tháng cũ, nên nạp sớm được; chưa publish.
