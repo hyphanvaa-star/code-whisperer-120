@@ -72,7 +72,7 @@
       sheetSel.style.display = (d.sheets || []).length > 1 ? "" : "none";
       var now = MONTHS[new Date().getUTCMonth()];
       msg.textContent = "Đã đọc sheet \"" + d.sheet + "\" (" + d.months.join(" / ") + "): " + d.rows.length + " dòng. "
-        + (d.has_current ? "" : "⚠ Không có tháng hiện tại (" + now + ") — nếu lưu, FPL sẽ dùng cột " + d.months[0] + ". ")
+        + (d.has_current ? "" : "File không có tháng hiện tại (" + now + "): sau khi lưu, chuyến cất cánh trong tháng cũ (giờ UTC) vẫn dùng bảng đang lưu được nhớ lại, chuyến từ " + d.months[0] + " dùng bảng mới. ")
         + "Bảng chỉ còn các dòng trong file. Kiểm tra rồi bấm Lưu.";
     }).catch(function(){ msg.textContent = "Không gửi được file Excel."; })
       .then(function(){ btn.disabled = false; });

@@ -606,7 +606,7 @@ export const routes: Routes = {
       // Old-schema cache (fallback when FliteBrief is unreachable) has no CI/Taxi → leave pending, never "unreadable".
       if (flight && !stale && citxDb && Number(wdict["cache_schema"]) >= OFP_CACHE_SCHEMA) {
         const dep = String(flight.dep_iata || "").toUpperCase(), arr = String(flight.dest_iata || "").toUpperCase();
-        const exp = citx.expectedCiTaxi(citxDb as any, { dep, arr, acType: flight.ac_type || flight.acft_type || flight.fleet, reg: flight.reg });
+        const exp = citx.expectedCiTaxi(citxDb as any, { dep, arr, acType: flight.ac_type || flight.acft_type || flight.fleet, reg: flight.reg, when: flight.std ? new Date(flight.std) : null });
         d["citx"] = citx.ciTaxiCell(exp, { ci: (wdict["ci"] as number) ?? null, taxi: (wdict["taxi_fuel"] as number) ?? null }, dep);
       }
       if (!flight || stale) continue;

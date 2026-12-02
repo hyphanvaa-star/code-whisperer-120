@@ -269,6 +269,42 @@ export function taxiActiveIndex(doc: Raw | null | undefined): number {
   return idx >= 0 ? idx : 0;
 }
 
+/** Month label (JAN…DEC) of a flight's UTC departure; "" when the time is unknown. */
+export function taxiMonthOf(when: Date | null | undefined): string {
+  if (!(when instanceof Date) || Number.isNaN(when.getTime())) return "";
+  return MONTH_NAMES[when.getUTCMonth()] || "";
+}
+
+/** Lookup maps per month label (airport|type → kg): the remembered previous quarter, then the current table on top. */
+export function taxiMonthMaps(doc: Raw | null | undefined): Record<string, Record<string, any>> {
+  const maps: Record<string, Record<string, any>> = {};
+  const fill = (part: Raw | null | undefined, replace: boolean) => {
+    if (!part || !Array.isArray(part.rows)) return;
+    taxiMonthLabels(part).forEach((label, i) => {
+      if (!MONTH_NAMES.includes(label) || (!replace && maps[label])) return;
+      const key = TAXI_MONTH_KEYS[i]!;
+      const map: Record<string, any> = {};
+      for (const rec of part.rows) {
+        const apt = String(rec.airport || "").trim().toUpperCase();
+        const kind = String(rec.type || "").trim().toUpperCase();
+        const val = rec[key];
+        if (apt && kind && val !== "" && val != null && !((apt + "|" + kind) in map)) map[apt + "|" + kind] = val;
+      }
+      maps[label] = map;
+    });
+  };
+  fill(doc, true);
+  fill(doc && doc.prev, false);
+  return maps;
+}
+
+/** Months of the remembered previous quarter that the current table does not cover. */
+export function taxiPrevMonths(doc: Raw | null | undefined): string[] {
+  if (!doc || !doc.prev || !Array.isArray(doc.prev.rows) || !doc.prev.rows.length) return [];
+  const now = taxiMonthLabels(doc);
+  return taxiMonthLabels(doc.prev).filter((m) => MONTH_NAMES.includes(m) && !now.includes(m));
+}
+
 export function save_taxi(oldDoc: Raw, rows: Raw[], months?: string[], source?: string): Raw {
   const out: Raw[] = [];
   let apt = "";
@@ -293,6 +329,14 @@ export function save_taxi(oldDoc: Raw, rows: Raw[], months?: string[], source?: 
   });
   const doc: Raw = { month: "OCT", months: labels, source: String(source || "").trim() || oldDoc.source || "", standard: TAXI_STANDARD, rows: out };
   doc.month = labels[taxiActiveIndex(doc)];
+  // A save that changes the month columns is a new quarter: keep the replaced table so flights
+  // departing in its months (UTC) still find their value. Same columns = an edit, keep what was remembered.
+  const oldLabels = taxiMonthLabels(oldDoc);
+  const oldRows = ((oldDoc && oldDoc.rows) || []).filter((r: Raw) => r && (r.airport || r.type));
+  const prev = oldLabels.join("|") !== labels.join("|") && oldRows.length
+    ? { months: oldLabels, source: String(oldDoc.source || ""), rows: oldRows }
+    : oldDoc && oldDoc.prev;
+  if (prev) doc.prev = prev;
   return doc;
 }
 
@@ -411,6 +455,7 @@ export class Db {
   ci_rows: Raw[];
   taxi_doc: Raw;
   taxi_oct: Record<string, any>;
+  taxi_months: Record<string, Record<string, any>>;
 
   constructor(raw: Raw, opts?: { altRoutesDoc?: Raw | null; eraDoc?: Raw | null; ciDoc?: Raw | null; taxiDoc?: Raw | null }) {
     this.raw = raw;
@@ -455,6 +500,7 @@ export class Db {
     this.ci_rows = ciDoc.rows || [];
     this.taxi_doc = opts?.taxiDoc ?? { month: "OCT", months: ["OCT", "NOV", "DEC"], source: "", standard: TAXI_STANDARD, rows: [] };
     const taxiKey = TAXI_MONTH_KEYS[taxiActiveIndex(this.taxi_doc)];
+    this.taxi_months = taxiMonthMaps(this.taxi_doc);
     this.taxi_oct = {};
     for (const rec of this.taxi_doc.rows || []) {
       const apt = String(rec.airport || "").trim().toUpperCase();
@@ -679,9 +725,11 @@ function _taxiType(ac: string, reg: string, neo: Set<string>): string {
   return "";
 }
 
-export function _tx(db: Db, ac: string, reg: string, dep: string): any {
+/** `when` = the flight's UTC departure: its month picks the column; unknown time or month falls back to today's column. */
+export function _tx(db: Db, ac: string, reg: string, dep: string, when?: Date | null): any {
   const kind = _taxiType(ac, reg, db.neo);
-  const val = kind ? db.taxi_oct[dep + "|" + kind] : undefined;
+  const table = db.taxi_months[taxiMonthOf(when)] || db.taxi_oct;
+  const val = kind ? table[dep + "|" + kind] : undefined;
   if (val !== "" && val != null) return val;
   if (kind === "A333") return 500;
   return 200;
@@ -853,7 +901,7 @@ export function render_fpl(db: Db, flight: Raw, opts: RenderOpts = {}): string {
   const lines = [
     `*÷Flight Plan - ${_num(opts.seq ?? "")}VJC${flt}- ${dep}-${arr}`,
     opt,
-    `POD÷${dep}${routeQ}${altBit},TX${_num(_tx(db, ac, reg, dep))}`,
+    `POD÷${dep}${routeQ}${altBit},TX${_num(_tx(db, ac, reg, dep, etd_utc_when(db, flight)))}`,
     poa,
     `RTE÷RT/${dep}${arr}${suffix}`,
     _hold(db, route, arr, String(flight.sta || ""), ac, alt1, alt2, ofpOnly),

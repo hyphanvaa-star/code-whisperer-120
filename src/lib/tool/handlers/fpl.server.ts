@@ -165,6 +165,7 @@ export const routes: Routes = {
       month: active,
       months: labels,
       source: doc.source || "",
+      prev_months: ft.taxiPrevMonths(doc),
       standard: doc.standard || {},
       rows: doc.rows || [],
     };
@@ -176,7 +177,7 @@ export const routes: Routes = {
     const doc = ft.save_taxi(old, readRows(body), months, typeof body?.source === "string" ? body.source.slice(0, 200) : undefined);
     await setJson(ctx, "fpl.taxi_fuel", doc);
     const labels = ft.taxiMonthLabels(doc);
-    return { ok: true, rows: doc.rows || [], months: labels, month: labels[ft.taxiActiveIndex(doc)] };
+    return { ok: true, rows: doc.rows || [], months: labels, month: labels[ft.taxiActiveIndex(doc)], prev_months: ft.taxiPrevMonths(doc) };
   },
 
   // Reads the quarterly Excel into table rows for review; nothing is stored until the admin presses Lưu.

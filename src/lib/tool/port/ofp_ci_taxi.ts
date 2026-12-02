@@ -14,6 +14,8 @@ export type CiTaxiDb = {
   domestic: Set<string>;
   neo: Set<string>;
   taxi_oct: Record<string, any>;
+  /** Per-month tables (JAN…DEC), remembered previous quarter included. */
+  taxi_months?: Record<string, Record<string, any>>;
 };
 
 /** Fleet type used by both tables: A333 / A21N / A321 / A320. */
@@ -29,7 +31,10 @@ export function fleetKind(acType: string, reg: string, neo: Set<string>): string
 
 const CI_COL: Record<string, string> = { A333: "a330", A21N: "a321neo", A321: "a321ceo", A320: "a320" };
 
-export function expectedCiTaxi(db: CiTaxiDb, f: { dep: string; arr: string; acType: string; reg: string }) {
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+/** `when` = the flight's UTC departure; its month picks the taxi column, else today's column. */
+export function expectedCiTaxi(db: CiTaxiDb, f: { dep: string; arr: string; acType: string; reg: string; when?: Date | null }) {
   const kind = fleetKind(f.acType, f.reg, db.neo);
   const dep = String(f.dep || "").toUpperCase(), arr = String(f.arr || "").toUpperCase();
   let ci: number | null = null, ciRow = "";
@@ -40,7 +45,8 @@ export function expectedCiTaxi(db: CiTaxiDb, f: { dep: string; arr: string; acTy
   }
   let taxi: number | null = null, taxiStd = false;
   if (kind) {
-    const v = db.taxi_oct[dep + "|" + kind];
+    const mon = f.when instanceof Date && !Number.isNaN(f.when.getTime()) ? MON[f.when.getUTCMonth()]! : "";
+    const v = ((db.taxi_months && db.taxi_months[mon]) || db.taxi_oct)[dep + "|" + kind];
     if (v !== "" && v != null && Number.isFinite(Number(v))) taxi = Number(v);
     else { taxi = kind === "A333" ? 500 : 200; taxiStd = true; }
   }
