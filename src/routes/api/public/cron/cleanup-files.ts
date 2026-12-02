@@ -11,6 +11,8 @@ export const Route = createFileRoute("/api/public/cron/cleanup-files")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const bucket = supabaseAdmin.storage.from("tool-files");
         const now = Date.now();
+        const { expireAllNotamPins } = await import('@/lib/tool/notam-retention.server');
+        const librariesCleared = await expireAllNotamPins(supabaseAdmin, now);
         const doomed: string[] = [];
         const walk = async (dir: string, depth: number) => {
           for (let off = 0; ; off += 1000) {
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/api/public/cron/cleanup-files")({
         };
         for (const top of ["excel", "atc", "merged", "briefing", "regnotice", "notices-tmp"]) await walk(top, 1);
         for (let i = 0; i < doomed.length; i += 100) await bucket.remove(doomed.slice(i, i + 100));
-        return Response.json({ deleted: doomed.length });
+        return Response.json({ deleted: doomed.length, notam_libraries_cleared: librariesCleared });
       },
     },
   },

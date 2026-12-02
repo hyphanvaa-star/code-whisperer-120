@@ -2,6 +2,7 @@ import type { Jobs, Routes } from "../types";
 import { getJson, setJson } from "../store.server";
 import { fbJson } from "../../flitebrief.server";
 import * as pin from "../port/notam_pin";
+import { expireNotamPins } from '../notam-retention.server';
 import { normIcao, apply24h, placeFromPayload, parseLookupCodes } from "../port/notam_check";
 import * as vn from "../port/aip_vn_chart";
 import atsRoutes from "../data/ats_routes.json";
@@ -37,6 +38,7 @@ function withForeignAts(c: vn.Chart): vn.Chart {
 export const pinKey = (ctx: { userId: string }) => `notam.pins:${ctx.userId}`;
 
 async function loadPins(ctx: Parameters<Routes[string]>[0]) {
+  await expireNotamPins(ctx.supabase, ctx.userId);
   return getJson<pin.PinStore>(ctx, pinKey(ctx), pin.emptyStore());
 }
 

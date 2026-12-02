@@ -56,6 +56,8 @@ export const routes: Routes = {
   },
   // Tab đang mở báo "còn online" mỗi 5 phút — máy chủ tự biết user có thật sự offline hay chỉ reload.
   "POST /api/files/alive": async (ctx) => {
+    const { expireNotamPins } = await import('../notam-retention.server');
+    await expireNotamPins(ctx.supabase, ctx.userId);
     await stampAlive(ctx, Date.now());
     return { ok: true };
   },
@@ -65,6 +67,8 @@ export const routes: Routes = {
     const { staleOnOpen, SESSION_TOPS, offlineLongEnough, SESSION_GRACE_MS } = await import("../port/file_retention");
     const now = Date.now();
     const last = await readAlive(ctx);
+    const { expireNotamPins } = await import('../notam-retention.server');
+    await expireNotamPins(ctx.supabase, ctx.userId, now);
     await stampAlive(ctx, now);
     if (!offlineLongEnough(last, now)) return { ok: true, removed: 0, online: true };
     const b = await fileAdmin(ctx);
