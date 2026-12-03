@@ -73,6 +73,8 @@ import { patchNotamMapSearchPage } from '@/lib/tool/port/notam_map_search';
 import { patchNotamSectorStatePage } from '@/lib/tool/port/notam_sector_state';
 import { patchNotamTrackStorePage } from '@/lib/tool/port/notam_track_store';
 import { patchKhbGridNavPage } from '@/lib/tool/port/khb_grid_nav';
+import { patchAiChatImagePage } from '@/lib/tool/port/ai_chat_images';
+import aiImageScript from '@/tool/ai-image.js?raw';
 import { patchDefectSourcePage } from '@/lib/tool/port/defect_source_page';
 import { patchAviwebEditorPage } from '@/lib/tool/port/aviweb_editor';
 import { patchThemeRestorePage } from '@/lib/tool/port/theme_restore';
@@ -3536,7 +3538,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.55')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.56')
+    // V 8.56: Sohee AI chat dán (Ctrl+V)/kéo-thả/chọn ảnh và đọc ảnh; ảnh thu nhỏ trong trình duyệt, máy chủ kiểm tra loại/dung lượng (port/ai_chat_images.ts).
     // V 8.55: khôi phục ảnh máy bay, bảo vệ màu thương hiệu và căn ô lọc/nút theo bảng màu.
     // V 8.54: giữ cảnh báo vòng chờ trong SID/STAR, ghi rõ HLDG PATTERN + tên điểm.
     // V 8.53: cảnh báo ổ gà khu vực GA là BRIEFING INFO; giữ mức đóng sân/RWY và thay đổi minima.
@@ -3794,7 +3797,7 @@ header#mdRoom .filt-actions #btnAims{overflow:visible !important}
 .nm-verdict .nm-vd-sec[data-key=vip].hit{background:#fff7ed;border-color:#fdba74}
 .nm-verdict .nm-vd-sec[data-key=vip].hit .nm-vd-h,.nm-verdict .nm-vd-sec[data-key=vip].hit .nm-vd-ans{color:#c2410c}
 .nm-verdict .nm-vd-sec[data-key=vip].hit .nm-vd-ico{background:#dc2626}
-</style><script>window.nmIsVip=${isVipMovement.toString()};window.__ma={parse:${maParse.toString()},band:${maBand.toString()},check:${maCheck.toString()}};</script><script>${manualAreaScript}</script><script>${sigmetLayerScript}</script></body>`)
+</style><script>window.nmIsVip=${isVipMovement.toString()};window.__ma={parse:${maParse.toString()},band:${maBand.toString()},check:${maCheck.toString()}};</script><script>${manualAreaScript}</script><script>${sigmetLayerScript}</script><script>${aiImageScript}</script></body>`)
     .replaceAll('btn.textContent = "Xuất briefing"', 'btn.textContent = "Tạo briefing + Add"')
     .replace('title="Soạn PDF Official Briefing cho các chuyến trong cột FLT NO (dùng bản đã Lưu nếu có), lưu vào folder briefing trên server">Xuất briefing</button>', 'title="Soạn PDF Official Briefing cho các chuyến trong cột FLT NO (dùng bản đã Lưu nếu có), rồi tự Add lên FliteBrief">Tạo briefing + Add</button>')
     .replace('$("#tlExportBrief").onclick = tlExportBrief;', '$("#tlExportBrief").onclick = async () => { const ex = await tlExportBrief(); if(ex && ex.ok && !ex.cancelled) await tlAddBriefFromFlt({noConfirm: true}); };')
@@ -3972,6 +3975,7 @@ function paintExtra(td, f){`)
     .replaceAll('btn.textContent = "Cmp";', 'btn.textContent = "Reload";');
   cached = patchKhbPersistencePage(cached);
   cached = patchKhbGridNavPage(cached);
+  cached = patchAiChatImagePage(cached);
   cached = patchAviwebEditorPage(cached);
   cached = patchNotamProcedureHighlightPage(cached);
   cached = patchNotamMapSearchPage(cached);

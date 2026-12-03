@@ -7,8 +7,6 @@ import { SYSTEM_PROMPT } from "../port/ai_chat";
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL = "google/gemini-3-flash-preview";
 
-type ChatMsg = { role: string; content: string };
-
 const CHAT_MAX_TURNS = 20;
 const CHAT_MAX_MESSAGE = 8000;
 const CHAT_MAX_CONTEXT = 30000;
@@ -165,34 +163,50 @@ export const routes: Routes = {
     // Chỉ dẫn hệ thống do máy chủ sở hữu: client chỉ được gửi lượt user/assistant;
     // mọi vai trò khác (system/developer/tool…) bị bỏ. Dữ liệu ngữ cảnh từ trình duyệt
     // đi trong một lượt user riêng, đánh dấu là dữ liệu tham khảo, không phải chỉ dẫn.
-    const history = (messages as unknown[])
+    const { sanitizeChatImages, capChatImages, chatUserParts, CHAT_IMG_RULE } = await import("../port/ai_chat_images");
+    let imageError = "";
+    const turns = (messages as unknown[])
       .map((m) => (m && typeof m === "object" ? (m as Record<string, unknown>) : {}))
       .filter((m) => m.role === "user" || m.role === "assistant")
-      .map((m) => ({ role: m.role as "user" | "assistant", content: String(m.content ?? "").slice(0, CHAT_MAX_MESSAGE) }))
-      .filter((m) => m.content.trim())
+      .map((m) => {
+        const role = m.role as "user" | "assistant";
+        const checked = role === "user" ? sanitizeChatImages(m.images) : { images: [] as string[] };
+        if (checked.error) imageError = checked.error;
+        return { role, content: String(m.content ?? "").slice(0, CHAT_MAX_MESSAGE), images: checked.images };
+      })
+      .filter((m) => m.content.trim() || m.images.length)
       .slice(-CHAT_MAX_TURNS);
-    if (!history.length) return { error: "messages trống" };
-    const chatMessages: ChatMsg[] = [
-      { role: "system", content: `${SYSTEM_PROMPT}\n\n${CHAT_CONTEXT_RULE}` },
-      ...(context ? [{ role: "user", content: `<du_lieu_tham_khao>\n${context.replace(/<\/?du_lieu_tham_khao>/gi, "")}\n</du_lieu_tham_khao>` }] : []),
-      ...history,
-    ];
+    if (imageError) return { error: imageError };
+    if (!turns.length) return { error: "messages trống" };
+    const history = capChatImages(turns);
+    const hasImages = history.some((m) => m.images.length > 0);
+    const { streamChatCompletion, GatewayError, RateLimitError, PaymentRequiredError } = await import("@lovable.dev/ai-gateway");
     try {
-      const r = await fetch(GATEWAY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: MODEL, messages: chatMessages }),
+      // Đọc stream tới hết trên máy chủ: câu trả lời dài/đọc ảnh không bị cắt bởi giới hạn thời gian của một lệnh gọi đệm.
+      const stream = await streamChatCompletion({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: `${SYSTEM_PROMPT}\n\n${CHAT_CONTEXT_RULE}${hasImages ? `\n\n${CHAT_IMG_RULE}` : ""}` },
+          ...(context ? [{ role: "user" as const, content: `<du_lieu_tham_khao>\n${context.replace(/<\/?du_lieu_tham_khao>/gi, "")}\n</du_lieu_tham_khao>` }] : []),
+          ...history.map((m) =>
+            m.role === "assistant"
+              ? { role: "assistant" as const, content: m.content }
+              : m.images.length
+                ? { role: "user" as const, content: chatUserParts(m.content, m.images) }
+                : { role: "user" as const, content: m.content },
+          ),
+        ],
       });
-      if (r.status === 429) return { error: "Hết hạn mức AI Gateway, thử lại sau." };
-      if (r.status === 402) return { error: "Hết credit AI Gateway — cần nạp thêm." };
-      if (!r.ok) {
-        const t = await r.text().catch(() => "");
-        return { error: `AI Gateway lỗi ${r.status}: ${t.slice(0, 300)}` };
-      }
-      const data = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      const content = data.choices?.[0]?.message?.content ?? "";
+      let content = "";
+      for await (const ev of stream) content += ev.choices?.[0]?.delta?.content ?? "";
       return { content, actions: [] };
     } catch (exc) {
+      if (exc instanceof RateLimitError) return { error: "Hết hạn mức AI Gateway, thử lại sau." };
+      if (exc instanceof PaymentRequiredError) return { error: "Hết credit AI Gateway — cần nạp thêm." };
+      if (exc instanceof GatewayError) {
+        console.error("sohee chat gateway error", exc.code, exc.httpStatus, exc.ids);
+        return { error: `AI Gateway lỗi${exc.httpStatus ? ` ${exc.httpStatus}` : ""}: ${String(exc.message).slice(0, 300)}` };
+      }
       return { error: String((exc as Error)?.message ?? exc) };
     }
   },
