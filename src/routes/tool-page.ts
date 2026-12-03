@@ -44,6 +44,7 @@ import { patchKhbPayloadPage } from '@/lib/tool/port/khb_payload';
 import { patchKhbCrewSyncPage } from '@/lib/tool/port/khb_crew_sync';
 import { patchKhbPersistencePage } from '@/lib/tool/port/khb_persistence';
 import { patchCmpValidationPage } from '@/lib/tool/port/cmp_validation';
+import { patchHandoverDatePage } from '@/lib/tool/port/handover_date';
 import { patchCmpBatchPage } from '@/lib/tool/port/cmp_batch';
 import { patchCmpDspFastPage } from '@/lib/tool/port/cmp_dsp_fast';
 import { patchCmpLimitAutoPage } from '@/lib/tool/port/cmp_limit_auto';
@@ -3513,7 +3514,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.41')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.42')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
@@ -3945,6 +3946,7 @@ function paintExtra(td, f){`)
   cached = patchNotamMapSearchPage(cached);
   cached = patchNotamSectorStatePage(cached);
   cached = patchNotamFleetRoutePage(cached);
+  cached = patchHandoverDatePage(cached);
   cached = patchLimitTipPage(patchCmpLimitAutoPage(cached));
   cached = patchBriefingAttentionPage(cached);
   cached = patchTabLauncherPage(cached);
