@@ -75,6 +75,7 @@ import { patchNotamTrackStorePage } from '@/lib/tool/port/notam_track_store';
 import { patchKhbGridNavPage } from '@/lib/tool/port/khb_grid_nav';
 import { patchDefectSourcePage } from '@/lib/tool/port/defect_source_page';
 import { patchAviwebEditorPage } from '@/lib/tool/port/aviweb_editor';
+import { patchThemeRestorePage } from '@/lib/tool/port/theme_restore';
 import { assessedVerdict } from '@/lib/tool/port/notam_summary';
 import { isVipMovement } from '@/lib/tool/port/notam_vip';
 import { EXTRA_CFG_JS } from '@/lib/tool/extra-cfg-shim';
@@ -3535,7 +3536,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.50')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.51')
+    // V 8.51: khôi phục bảng chọn màu toàn web + night mode; màu được nhớ sau refresh/mở lại, giữ thiết kế bảng Flight Planning mới.
     // V 8.50: bảng Flight Planning giao diện lưới phẳng — ô nhập không viền, đường kẻ mảnh, mã/giờ canh giữa, hàng được tick tô nhạt; màu cảnh báo giữ nguyên.
     // V 8.49: bảng Flight Planning thao tác kiểu Excel — Enter/Shift+Enter và phím mũi tên chuyển ô, vào ô tự bôi đen, bảng vẽ lại không làm mất con trỏ/chữ đang gõ (port/khb_grid_nav.ts).
     // V 8.48: kết quả Check NOTAM tracking được nhớ trong trình duyệt (24 giờ, theo tài khoản) nên refresh web không mất (port/notam_track_store.ts).
@@ -3989,6 +3991,7 @@ function paintExtra(td, f){`)
   cached = patchNotamAltitudePage(cached);
   cached = patchPibwxAttachStatePage(cached);
   cached = patchAviwebPausePage(cached);
+  cached = patchThemeRestorePage(cached);
   return cached;
 }
 
