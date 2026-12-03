@@ -685,6 +685,13 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
     if (/\b(CAT\s*[DE]\b|CODE\s*[EF]\b|WINGSPAN|ACFT\s+TYPE|PBN|RNP\s*\d|CPDLC|ADS-?B|RVSM|NOISE)\b/.test(E) && /\b(NOT\s+AUTH\w*|PROHIBITED|NOT\s+PERMITTED|ONLY|REQUIRED|MANDATORY)\b/.test(E))
       return unk("ACFT-CAPABILITY", "Yêu cầu/giới hạn năng lực tàu bay tại sân của chuyến — đối chiếu trang bị tàu.");
     if (!hardOnly) {
+      // Only the explicitly named ground weather-radar outage is briefing.
+      // QFMAU alone can cover other meteorological services: never downgrade it wholesale.
+      const wxRadarOutage = /\b(?:(?:DOPPLER\s+)?(?:WX|WEATHER|METEOROLOGICAL)\s+RADAR|RADAR\s+(?:WX|WEATHER))\b[^.\n;]*?\b(?:UNSERVICEABLE|U\/S|NOT\s+(?:AVBL|AVAILABLE)|UNAVBL|UNAVAILABLE|OUT\s+OF\s+SERVICE|INOPERATIVE)\b(?:\s+FOR\s+(?:REPAIR|MAINTENANCE))?/g;
+      const wxRemainder = E.replace(wxRadarOutage, "");
+      if (wxRemainder !== E && !hasHardContent(E) && !PROHIBIT.test(wxRemainder)
+          && !/\b(?:OUTAGE|UNAVBL|UNAVAILABLE|OUT\s+OF\s+SERVICE|RESTRICTIONS?|RESTRICTED|LIMITED|REDUCED|INOPERATIVE|MINIMA|MNM|OCA|OCH|MDA|TORA|TODA|ASDA|LDA|RVR|SID|STAR|IAP|APPROACH)\b/.test(wxRemainder))
+        return brief("BRIEFING-INFO", "Radar thời tiết mặt đất không hoạt động — thông tin briefing; NOTAM không nêu hạn chế khai thác khác.");
       // Standalone withdrawal of a primary radar is equipment information;
       // it does not establish that approach/ATS services or other sensors remain available.
       const psrWithdrawal = /\b(?:PSR|PRIMARY\s+(?:SURVEILLANCE\s+)?RADAR)\s+(?:(?:IS|HAS\s+BEEN)\s+)?(?:COMPLETELY\s+|PERMANENTLY\s+)?WITHDRAWN\b/;
