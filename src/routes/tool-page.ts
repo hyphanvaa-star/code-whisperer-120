@@ -72,6 +72,7 @@ import { patchNotamProcedureHighlightPage } from '@/lib/tool/port/notam_procedur
 import { patchNotamMapSearchPage } from '@/lib/tool/port/notam_map_search';
 import { patchNotamSectorStatePage } from '@/lib/tool/port/notam_sector_state';
 import { patchNotamTrackStorePage } from '@/lib/tool/port/notam_track_store';
+import { patchKhbGridNavPage } from '@/lib/tool/port/khb_grid_nav';
 import { patchDefectSourcePage } from '@/lib/tool/port/defect_source_page';
 import { patchAviwebEditorPage } from '@/lib/tool/port/aviweb_editor';
 import { assessedVerdict } from '@/lib/tool/port/notam_summary';
@@ -3518,7 +3519,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.48')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.49')
+    // V 8.49: bảng Flight Planning thao tác kiểu Excel — Enter/Shift+Enter và phím mũi tên chuyển ô, vào ô tự bôi đen, bảng vẽ lại không làm mất con trỏ/chữ đang gõ (port/khb_grid_nav.ts).
     // V 8.48: kết quả Check NOTAM tracking được nhớ trong trình duyệt (24 giờ, theo tài khoản) nên refresh web không mất (port/notam_track_store.ts).
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
@@ -3946,6 +3948,7 @@ function paintExtra(td, f){`)
     .replace('</body>', () => `<script>${ofpCheckModalScript}</script></body>`)
     .replaceAll('btn.textContent = "Cmp";', 'btn.textContent = "Reload";');
   cached = patchKhbPersistencePage(cached);
+  cached = patchKhbGridNavPage(cached);
   cached = patchAviwebEditorPage(cached);
   cached = patchNotamProcedureHighlightPage(cached);
   cached = patchNotamMapSearchPage(cached);
