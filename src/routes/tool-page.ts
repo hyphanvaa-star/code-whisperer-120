@@ -3536,7 +3536,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.54')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.55')
+    // V 8.55: khôi phục ảnh máy bay, bảo vệ màu thương hiệu và căn ô lọc/nút theo bảng màu.
     // V 8.54: giữ cảnh báo vòng chờ trong SID/STAR, ghi rõ HLDG PATTERN + tên điểm.
     // V 8.53: cảnh báo ổ gà khu vực GA là BRIEFING INFO; giữ mức đóng sân/RWY và thay đổi minima.
     // V 8.52: radar thời tiết mặt đất hỏng đơn lẻ là BRIEFING INFO; không hạ mức khi có hạn chế khai thác khác.

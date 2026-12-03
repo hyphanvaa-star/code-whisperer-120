@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.55: khôi phục ảnh máy bay và màu thương hiệu ở đầu trang; căn ô lọc/nút, sửa tương phản chữ khi chọn màu/night. Chưa publish.
 - [x] V 8.53: B5069/26 — cảnh báo ổ gà khu vực GA chuyển BRIEFING INFO; không hạ mức đóng sân/RWY, thay đổi minima hoặc hạn chế khác. Chưa publish.
 - [x] V 8.44: B4084/26 PSR COMPLETELY WITHDRAWN chuyển BRIEFING INFO; giữ mức đóng sân/RWY/ATS route, thay đổi minima và lỗi SSR. 370 kiểm thử NOTAM đạt, build OK, bản phục vụ V 8.44; chưa publish.
 - [ ] V 8.44: xác nhận B4084/26 trên chuyến thật JACK — không cấp được phiên tài khoản JACK; đã kiểm tra nội dung NOTAM trong bộ phân loại thật bằng kiểm thử.
