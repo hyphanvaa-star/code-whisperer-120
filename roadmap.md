@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.43: B4699/26 và thông báo thiết lập/tần số GND MOV CTL xếp BRIEFING INFO; không hạ mức khi có đóng RWY, ngừng hoặc hạn chế dịch vụ; giữ kiểm tra thời gian.
 - [x] V 8.41: Hiển thị chung bật đúng route khi bấm NOTAM có polygon hoặc tên chuyến; 5 kiểm thử và thử mã trang phục vụ đạt; giữ nguyên đánh giá NOTAM, chưa publish.
 - [ ] V 8.41: xác nhận bản đồ trên chuyến thật JACK — không cấp được phiên JACK; tài khoản thử bị về đăng nhập, thao tác được kiểm tra bằng dữ liệu mẫu.
 - [x] V 8.40 / PC 6.27: bảng Cost Index có nút Quét mail FOE — Trợ lý PC tìm mail Cost Index trong Outlook Web (nhiều kiểu tiêu đề), web đọc bảng trong nội dung mail, tô vàng ô đổi, bấm Lưu mới ghi. Kiểm thử + bảng thật với mail mẫu đạt; chưa thử trên hộp thư thật, chưa publish.

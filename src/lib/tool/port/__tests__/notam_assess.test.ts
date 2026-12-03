@@ -102,6 +102,30 @@ describe("listed ATS route closures (A5783/26 style)", () => {
 });
 
 describe("operational keyword catalogue", () => {
+  it("B4699/26 RPLC ground movement control establishment is briefing", () => {
+    const r = run({
+      id: "B4699/26", qsubj: "FG", qcond: "XX", scope: "A",
+      start: "2026-09-01 00:00", end: "2026-12-31 23:59",
+      e_field: "GND MOV CTL ESTABLISHED. CALL SIGN: NORTH RAMP, FREQ: 121.85MHZ.",
+    }, "RPLC", "AD", flight({ etd: new Date("2026-12-03T05:00:00Z"), eta: new Date("2026-12-03T07:46:00Z"), roles: { VVTS: "DEP", RPLC: "ARR" } }));
+    expect(r.level).toBe("BRIEFING INFO");
+    expect(r.match_type).toBe("BRIEFING-INFO");
+  });
+  it("ground movement control frequency information without Q-code is briefing", () => {
+    expect(run({ e_field: "GROUND MOVEMENT CONTROL ESTABLISHED. CALL SIGN NORTH RAMP. FREQUENCY 121.85 MHZ." }, "VVNB").level).toBe("BRIEFING INFO");
+  });
+  it.each(["CLSD", "U/S", "NOT AVBL", "SUSPENDED", "OUTAGE", "UNAVAILABLE"])("ground control %s is not cleared as briefing", (status) => {
+    expect(run({ qsubj: "FG", qcond: "XX", e_field: `GND MOV CTL ESTABLISHED. FREQ 121.85MHZ ${status}.` }, "VVNB").level).toBe("CRITICAL");
+  });
+  it("ground frequency information cannot soften a runway closure", () => {
+    expect(run({ qsubj: "FG", qcond: "XX", e_field: "GND MOV CTL ESTABLISHED. FREQ 121.85MHZ. RWY 07L/25R CLSD." }, "VVNB").level).toBe("CRITICAL");
+  });
+  it("QFG alone does not prove an information-only NOTAM", () => {
+    expect(run({ qsubj: "FG", qcond: "XX", e_field: "GROUND MOVEMENT CONTROL RESTRICTIONS APPLY." }, "VVNB").level).toBe("CRITICAL");
+  });
+  it("ground control information still respects the flight time window", () => {
+    expect(run({ e_field: "GND MOV CTL ESTABLISHED. FREQ 121.85MHZ.", start: "2026-10-12 00:00", end: "2026-10-13 00:00" }, "VVNB").level).toBe("NO IMPACT");
+  });
   it("TORA reduced at DEP needs manual check", () => {
     expect(run({ e_field: "RWY 25L TORA REDUCED TO 2100M" }).level).toBe("NEED MANUAL CHECK");
   });

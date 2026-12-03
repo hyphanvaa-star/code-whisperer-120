@@ -723,6 +723,14 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
   if (!hardOnly && isAirport && role && !prohibit && !RWY_CLSD.test(E) && !AD_CLSD.test(E) && !ALL_MOVE.test(E)
       && !/\b(TORA|TODA|ASDA|LDA|MINIMA|MNM|OCA|OCH|MDA|DA\/H|NOT\s+AVBL|U\/S|CLSD|CLOSED)\b/.test(E)) {
     const qc = qCodeOf(n);
+    // A ground/ramp control announcement is contact information, not a closure.
+    // QFG alone is insufficient: require establishment/frequency/callsign details
+    // and keep unavailable/restricted services on the normal operational path.
+    if ((/^QFG/.test(qc) || /\b(?:GND|GROUND)\s+(?:MOV|MOVEMENT)\s+(?:CTL|CONTROL)\b|\bRAMP\s+(?:CTL|CONTROL)\b/.test(E))
+        && /\b(?:ESTABLISHED|FREQ|FREQUENCY|CALL\s*SIGN)\b/.test(E)
+        && !hasHardContent(E)
+        && !/\b(?:OUTAGE|UNAVBL|UNAVAILABLE|OUT\s+OF\s+SERVICE|RESTRICTIONS?|RESTRICTED|LIMITED|REDUCED|INOPERATIVE)\b/.test(E))
+      return brief("BRIEFING-INFO", "Thông báo thiết lập/tần số kiểm soát mặt đất, sân đỗ — thông tin liên lạc briefing.");
     if (/\b(WILDLIFE|FLYING\s+FOX|ANIMALS?|BATS)\b/.test(E) || /^Q..HX/.test(qc))
       return brief("BRIEFING-INFO", "Chim/động vật hoang dã quanh sân — briefing.");
     if (/\b(AD\s+BEACON|AERODROME\s+BEACON|ABN|BEACON)\b/.test(E) || /^QLB/.test(qc))
