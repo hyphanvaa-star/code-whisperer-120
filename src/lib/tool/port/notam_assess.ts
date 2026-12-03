@@ -685,6 +685,13 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
     if (/\b(CAT\s*[DE]\b|CODE\s*[EF]\b|WINGSPAN|ACFT\s+TYPE|PBN|RNP\s*\d|CPDLC|ADS-?B|RVSM|NOISE)\b/.test(E) && /\b(NOT\s+AUTH\w*|PROHIBITED|NOT\s+PERMITTED|ONLY|REQUIRED|MANDATORY)\b/.test(E))
       return unk("ACFT-CAPABILITY", "Yêu cầu/giới hạn năng lực tàu bay tại sân của chuyến — đối chiếu trang bị tàu.");
     if (!hardOnly) {
+      // Standalone withdrawal of a primary radar is equipment information;
+      // it does not establish that approach/ATS services or other sensors remain available.
+      const psrWithdrawal = /\b(?:PSR|PRIMARY\s+(?:SURVEILLANCE\s+)?RADAR)\s+(?:(?:IS|HAS\s+BEEN)\s+)?(?:COMPLETELY\s+|PERMANENTLY\s+)?WITHDRAWN\b/;
+      const remainder = E.replace(psrWithdrawal, "");
+      if (psrWithdrawal.test(E) && !hasHardContent(E) && !PROHIBIT.test(remainder)
+          && !/\b(?:OUTAGE|UNAVBL|UNAVAILABLE|OUT\s+OF\s+SERVICE|RESTRICTIONS?|RESTRICTED|LIMITED|REDUCED|INOPERATIVE|MINIMA|MNM|OCA|OCH|MDA|TORA|TODA|ASDA|LDA)\b/.test(remainder))
+        return brief("BRIEFING-INFO", "Thông báo thu hồi radar sơ cấp (PSR), không nêu đóng sân/RWY hoặc hạn chế khai thác khác — briefing.");
       if (/\b(NDB|LOCATOR|MARKER|OM|MM|IM|L\s+[A-Z]{2})\b/.test(E) && /\b(U\/S|NOT\s+AVBL|UNSERVICEABLE|OUT\s+OF\s+SERVICE)\b/.test(E))
         return brief("BRIEFING-INFO", "Đài dẫn đường phụ (NDB/marker) hỏng — briefing.");
       if (/\b(FREQ|FREQUENCY|TWR|APP|GND|ATIS|DEL)\b/.test(E) && /\b(CHANGED|CHG|REPLACED|NEW|TEMPO\w*)\b/.test(E) && !/\bU\/S\b/.test(E))

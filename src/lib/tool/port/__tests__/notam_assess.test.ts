@@ -102,6 +102,39 @@ describe("listed ATS route closures (A5783/26 style)", () => {
 });
 
 describe("operational keyword catalogue", () => {
+  const radar = {
+    id: "B4084/26", qsubj: "CT", qcond: "AW", scope: "AE",
+    start: "2026-10-01 00:00", end: "PERM",
+    e_field: "CLARK PSR COMPLETELY WITHDRAWN. REF AIP ENR 1.6-1.",
+  };
+  const clark = flight({
+    etd: new Date("2026-12-03T05:00:00Z"), eta: new Date("2026-12-03T07:46:00Z"),
+    roles: { VVTS: "DEP", RPLC: "ARR" },
+  });
+  it("B4084/26 standalone Clark PSR withdrawal is briefing", () => {
+    const r = run(radar, "RPLC", "AD", clark);
+    expect(r.level).toBe("BRIEFING INFO");
+    expect(r.match_type).toBe("BRIEFING-INFO");
+  });
+  it("explicit primary surveillance radar withdrawal without Q-code is briefing", () => {
+    expect(run({ e_field: "PRIMARY SURVEILLANCE RADAR COMPLETELY WITHDRAWN." }, "VVNB").level).toBe("BRIEFING INFO");
+  });
+  it.each(["RWY 02/20 CLSD.", "AD CLSD."])("PSR withdrawal never softens %s", (restriction) => {
+    expect(run({ ...radar, e_field: `${radar.e_field} ${restriction}` }, "RPLC", "AD", clark).level).toBe("CRITICAL");
+  });
+  it("PSR withdrawal with a flown ATS route closure remains manual check", () => {
+    expect(run({ ...radar, e_field: `${radar.e_field} ATS ROUTE W1 CLSD.` }, "RPLC", "AD", clark).level).toBe("NEED MANUAL CHECK");
+  });
+  it("PSR withdrawal with approach minima changes remains manual check", () => {
+    expect(run({ ...radar, e_field: `${radar.e_field} APCH MINIMA CHANGED.` }, "RPLC", "AD", clark).level).toBe("NEED MANUAL CHECK");
+  });
+  it("QCT alone and SSR failure do not prove a standalone PSR withdrawal", () => {
+    expect(run({ qsubj: "CT", qcond: "AW", e_field: "SSR U/S." }, "VVNB").level).toBe("CRITICAL");
+    expect(run({ ...radar, e_field: `${radar.e_field} SSR U/S.` }, "RPLC", "AD", clark).level).toBe("CRITICAL");
+  });
+  it("PSR withdrawal still respects validity", () => {
+    expect(run({ ...radar, start: "2026-12-01 00:00", end: "2026-12-01 23:59" }, "RPLC", "AD", clark).level).toBe("NO IMPACT");
+  });
   it("B4699/26 RPLC ground movement control establishment is briefing", () => {
     const r = run({
       id: "B4699/26", qsubj: "FG", qcond: "XX", scope: "A",

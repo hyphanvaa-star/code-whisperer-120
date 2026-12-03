@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.44: B4084/26 PSR COMPLETELY WITHDRAWN chuyển BRIEFING INFO; giữ mức đóng sân/RWY/ATS route, thay đổi minima và lỗi SSR. 370 kiểm thử NOTAM đạt, build OK, bản phục vụ V 8.44; chưa publish.
+- [ ] V 8.44: xác nhận B4084/26 trên chuyến thật JACK — không cấp được phiên tài khoản JACK; đã kiểm tra nội dung NOTAM trong bộ phân loại thật bằng kiểm thử.
 - [x] V 8.43: B4699/26 và thông báo thiết lập/tần số GND MOV CTL xếp BRIEFING INFO; không hạ mức khi có đóng RWY, ngừng hoặc hạn chế dịch vụ; giữ kiểm tra thời gian.
 - [x] V 8.41: Hiển thị chung bật đúng route khi bấm NOTAM có polygon hoặc tên chuyến; 5 kiểm thử và thử mã trang phục vụ đạt; giữ nguyên đánh giá NOTAM, chưa publish.
 - [ ] V 8.41: xác nhận bản đồ trên chuyến thật JACK — không cấp được phiên JACK; tài khoản thử bị về đăng nhập, thao tác được kiểm tra bằng dữ liệu mẫu.
