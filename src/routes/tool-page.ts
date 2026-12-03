@@ -16,6 +16,7 @@ import khbEzfwScript from '@/tool/khb-ezfw.js?raw';
 import khbPilotNameScript from '@/lib/khb-pilot-name.js?raw';
 import notamPinBarScript from '@/lib/notam-pin-bar.js?raw';
 import { patchNotamFleetRoutePage } from '@/lib/notam-fleet-route';
+import { patchNotamObstaclePage } from '@/lib/notam-obstacle-page';
 import owaAutoLoginScript from '@/lib/owa-auto-login.js?raw';
 import agentUpdateScript from '@/lib/agent-update.js?raw';
 const AGENT_UPDATE_JS = agentUpdateScript.replaceAll('export function', 'function');
@@ -3514,7 +3515,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.44')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.45')
     // V 7.98: tiêu đề cột bảng Flight Supervisor có nút lọc — gõ chữ hoặc tick giá trị, chỉ ẩn dòng trên màn hình
     // V 7.97 / PC 6.25: CHG AviWeb đọc đúng callsign trên khung cam của trang Change và bấm Submit form trước rồi mới nhập địa chỉ nhận.
     // V 7.96 / PC 6.24: form Change của AviWeb được nhận diện chuyến từ các ô nhập (callsign/DEP/DEST/DOF) ngay khi mở, trước khi nhập.
@@ -3946,6 +3947,7 @@ function paintExtra(td, f){`)
   cached = patchNotamMapSearchPage(cached);
   cached = patchNotamSectorStatePage(cached);
   cached = patchNotamFleetRoutePage(cached);
+  cached = patchNotamObstaclePage(cached);
   cached = patchHandoverDatePage(cached);
   cached = patchLimitTipPage(patchCmpLimitAutoPage(cached));
   cached = patchBriefingAttentionPage(cached);

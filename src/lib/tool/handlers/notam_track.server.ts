@@ -22,7 +22,21 @@ import { setNotamProgress } from "./notam.server";
 // of a fabricated line; distance-to-track math in notam_track.ts already degrades to
 // `dist_nm: null` ("không tính được") in that case, same as upstream without its KML.
 import { trackFor } from "../port/jetplan_kml";
-import { supKeys, namedAreaIds, notamGeoms, type Geom } from "../port/notam_track";
+import { supKeys, namedAreaIds, notamGeoms, obstacleSitesOf, type Geom } from "../port/notam_track";
+import { obstacleReport, type RwyRow } from '../port/notam_obstacle';
+import RWY_THR from '../data/rwy_thr.json';
+const RWY_ROWS = RWY_THR as unknown as Record<string, RwyRow[]>;
+
+/** Listed obstacle points → position relative to the airport's runways, shown under the NOTAM. */
+export function stampObstacle(n: Record<string, unknown>, placeCode: string): void {
+  const split = obstacleSitesOf(n);
+  if (!split) return;
+  const body = String(n.e_field ?? n.text ?? '');
+  const a = /\bA\)\s*([A-Z]{4})\b/.exec(String(n.text ?? ''));
+  const code = [placeCode, String(n.icao ?? ''), a ? a[1]! : ''].map((c) => c.toUpperCase()).find((c) => RWY_ROWS[c]);
+  const rep = obstacleReport(split, code ? RWY_ROWS[code] : undefined, body);
+  if (rep) n.obst = { ...rep, icao: code ?? '' };
+}
 import { bindCtx, rings_of, hours_of, dah_ring, dah_named, japanTrainingRings, japanIdsInText, koreaRestrictedRings } from "../aip_sup.server";
 import { expand_au_area_ids, au_dah_names_in_text } from '../port/aip_sup';
 import AU_DAH from '../data/au_dah.json';
@@ -52,6 +66,7 @@ async function enrichWithSup(ctx: Ctx, places: Place[]): Promise<void> {
   for (const place of places) {
     const notams = ((place as Record<string, unknown>).notams as Record<string, unknown>[]) || [];
     for (const n of notams) {
+      stampObstacle(n, String(place.code ?? ""));
       const blob = `${String(n.e_field ?? "")} ${String(n.text ?? "")}`;
       const fir = String(n.qfir ?? (place as Record<string, unknown>).fir ?? place.code ?? "");
       const keys = supKeys(blob);

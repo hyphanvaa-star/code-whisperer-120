@@ -2,6 +2,7 @@ import { enrIdsInText, enrGeoms } from "./aip_enr_catalog";
 import { altitudeBand, altitudeAgl } from "./notam_altitude";
 import { parseEetFirTimes, flightAirfields as tuneAirfields } from "./notam_check_tune";
 import AIP_CATALOG from "./aip_catalog.json";
+import { isObstaclePointList, splitObstacleSites, type ObstSplit } from "./notam_obstacle";
 // Port of notam_track.py — đối chiếu NOTAM 24H với track KML: toạ độ, FL, FIR, giờ.
 // Scope note (see final report): the AIP/SUA/ENR/DAH polygon gazetteer (aip_sua.py,
 // aip_jp.py, aip_sup.py, aip_lookup.ring) and the JetPlan KML fetch (jetplan_kml.py)
@@ -569,9 +570,27 @@ function volcanoGeoms(notam: Notam): Geom[] | null {
   return [{ name: `VOLCANO ${Math.max(VOLCANO_BUFFER_NM, origin[2] || 0)}NM BUFFER`, shape: "circle", lat: origin[0], lon: origin[1], radius_nm: Math.max(VOLCANO_BUFFER_NM, origin[2] || 0), ring: [], source: "e-field" }];
 }
 
+/** Obstacle points listed in item E, with mistyped coordinates set aside; null when the NOTAM is not such a list. */
+export function obstacleSitesOf(notam: Notam): ObstSplit | null {
+  const ef = String(notam.e_field ?? "");
+  const tx = String(notam.text ?? "");
+  const q = /Q\)\s*[A-Z]{4}\s*\/\s*Q([A-Z]{2})/i.exec(tx);
+  const body = decimalCommaCoords((ef || tx).replace(/^\s*Q\).*$/gim, ""));
+  if (!isObstaclePointList(qSubjOf(notam) || (q ? q[1]! : ""), body)) return null;
+  const pts = iterLatLon(body);
+  if (!pts.length) return null;
+  return splitObstacleSites(pts, qCoordsOf(notam));
+}
+
 function notamGeomsText(notam: Notam): Geom[] {
   const volc = volcanoGeoms(notam);
   if (volc) return volc;
+  // Cranes/masts are separate points: never joined into an area, mistyped coordinates never drawn.
+  const obst = obstacleSitesOf(notam);
+  if (obst && obst.good.length) {
+    const many = obst.good.length + obst.suspect.length > 1;
+    return obst.good.map((s) => ({ name: many ? `OBST ${s.n}` : "", shape: "dot" as const, lat: s.lat, lon: s.lon, radius_nm: 0, ring: [], source: "e-field" }));
+  }
   const tx = String(notam.text ?? "");
   const ef = String(notam.e_field ?? "");
   const blob = `${tx}\n${ef}`;
