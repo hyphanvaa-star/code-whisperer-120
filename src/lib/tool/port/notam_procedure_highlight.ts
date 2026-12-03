@@ -26,6 +26,18 @@ export function nmSidHitRes(n: unknown): string[] {
   return [...patterns];
 }
 
+// Classify only the matched name; a mixed NOTAM may also list real SID/STARs.
+export function nmProcedureKind(n: unknown, name: string): 'holding' | 'procedure' {
+  if (!n || typeof n !== 'object') return 'procedure';
+  const row = n as Record<string, unknown>;
+  const key = name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const body = [row['e_field'], row['text']].filter(Boolean).join('\n').toUpperCase();
+  for (const match of body.matchAll(/\b(?:HLDG|HOLDING)\s+PATTERN\s*:?\s*([A-Z]{5})\b/g)) {
+    if (match[1] === key) return 'holding';
+  }
+  return 'procedure';
+}
+
 // Body-only fallback: the exact positive ATS-route assessment may already know
 // a flown route even if legacy display metadata is missing. Never scan all
 // listed routes or global track data, and never feed this into the verdict.
@@ -49,7 +61,9 @@ export function nmRouteBodyHits(n: unknown): string[] {
 
 export function patchNotamProcedureHighlightPage(html: string): string {
   return html.replace(/function nmSidHitRes\(n\)\{[\s\S]*?\n\}\n(?=function nmSidStarRows\()/,
-    () => nmSidHitNames.toString() + '\n' + nmSidHitRes.toString() + '\n' + nmRouteBodyHits.toString() + '\n')
+    () => nmSidHitNames.toString() + '\n' + nmSidHitRes.toString() + '\n' + nmRouteBodyHits.toString() + '\n' + nmProcedureKind.toString() + '\n')
+    .replace('        const procs = (h.procs || []).filter(Boolean).join("/");',
+      '        const procs = (h.procs || []).filter(Boolean).map(proc => nmProcedureKind(n, proc) === "holding" ? "HLDG PATTERN " + proc : proc).join(" / ");')
     // A new tune map is authoritative, including an empty result; do not keep
     // procedure hits from the previous flight when the new result has none.
     .replace('      if(sidHitMap[key]) patch.sid_star_hits = sidHitMap[key];',

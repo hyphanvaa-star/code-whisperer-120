@@ -1,12 +1,27 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { nmSidHitNames, nmSidHitRes, nmRouteBodyHits, patchNotamProcedureHighlightPage } from '../notam_procedure_highlight';
+import { nmSidHitNames, nmSidHitRes, nmRouteBodyHits, nmProcedureKind, patchNotamProcedureHighlightPage } from '../notam_procedure_highlight';
 
 const source = readFileSync('src/tool/page.html', 'utf8');
 const patched = patchNotamProcedureHighlightPage(source);
 const matches = (row: unknown, text: string) => nmSidHitRes(row)
   .some(pattern => new RegExp(pattern, 'i').test(text));
+
+describe('holding identity in mixed procedure NOTAMs', () => {
+  const row = { text: 'SID RWY 07L/R: MATGI 7A\n+ HLDG PATTERN: DALAP (RWY 07L/R, RWY 25L/R)' };
+  it('identifies the DALAP holding restriction independently of listed SID procedures', () => {
+    expect(nmProcedureKind(row, 'DALAP')).toBe('holding');
+    expect(nmProcedureKind(row, 'MATGI7A')).toBe('procedure');
+  });
+  it('does not infer holding from merely flying through DALAP', () => {
+    expect(nmProcedureKind({ text: 'STAR DALAP 2B NOT AVBL' }, 'DALAP')).toBe('procedure');
+  });
+  it('accepts HOLDING PATTERN without a colon and keeps other fixes independent', () => {
+    expect(nmProcedureKind({ e_field: 'HOLDING PATTERN DALAP NOT AVBL' }, 'DALAP')).toBe('holding');
+    expect(nmProcedureKind(row, 'ANRAT')).toBe('procedure');
+  });
+});
 
 describe('procedure matches used by NOTAM body and summary', () => {
   it('uses DALAP from A4515/26 summary hits without the missing name map', () => {
