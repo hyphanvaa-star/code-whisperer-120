@@ -737,6 +737,13 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
   if (!hardOnly && isAirport && role && !prohibit && !RWY_CLSD.test(E) && !AD_CLSD.test(E) && !ALL_MOVE.test(E)
       && !/\b(TORA|TODA|ASDA|LDA|MINIMA|MNM|OCA|OCH|MDA|DA\/H|NOT\s+AVBL|U\/S|CLSD|CLOSED)\b/.test(E)) {
     const qc = qCodeOf(n);
+    // A GA-only pothole caution is surface information, not a movement-area closure.
+    // Require the explicit area + defect + caution; QMA alone never proves a soft notice.
+    if (/\b(?:GA|GENERAL\s+AVIATION)\s+(?:MOV|MOVEMENT)\s+AREA\b/.test(E)
+        && /\bPOTHOLES?\b/.test(E) && /\b(?:CTN|CAUTION)\b/.test(E)
+        && qc !== "QMRLC" && !hasHardContent(E)
+        && !/\b(?:RESTRICTIONS?|RESTRICTED|LIMITED|REDUCED|UNAVBL|UNAVAILABLE|OUTAGE|INOPERATIVE)\b/.test(E))
+      return brief("BRIEFING-INFO", "Lưu ý ổ gà tại khu vực GA (General Aviation), không nêu đóng sân/RWY hoặc hạn chế khai thác khác — briefing.");
     // A ground/ramp control announcement is contact information, not a closure.
     // QFG alone is insufficient: require establishment/frequency/callsign details
     // and keep unavailable/restricted services on the normal operational path.
