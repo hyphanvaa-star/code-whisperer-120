@@ -7,7 +7,7 @@
     const status = document.querySelector('#afBookPasteStatus');
     if(!paste || !source || !status) return;
     paste.addEventListener('input', () => {
-      if(!paste.value.trim()){ status.textContent = ''; return; }
+      if(!paste.value.trim()) return; /* giữ thông báo lần dán trước: ô tự xoá sau khi lưu */
       const lines = paste.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       const rows = [];
       const bad = [];
