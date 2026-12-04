@@ -10,18 +10,27 @@
       if(!paste.value.trim()){ status.textContent = ''; return; }
       const lines = paste.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       const rows = [];
-      for(const line of lines){
-        if(/^(CODE|CODE ADDRESS)\s+(ĐỊA CHỈ AFTN|AFTN ADDRESS)$/i.test(line)) continue;
+      const bad = [];
+      lines.forEach((line, index) => {
+        if(/^(CODE|CODE ADDRESS)\s+(ĐỊA CHỈ AFTN|AFTN ADDRESS)$/i.test(line)) return;
         const match = line.match(/^([A-Z0-9]{8})\s+(\/\S.*)$/i);
-        if(!match){ status.textContent = 'Dòng ' + (lines.indexOf(line) + 1) + ' không hợp lệ (cần CODE 8 ký tự + địa chỉ bắt đầu bằng "/"): ' + line.slice(0, 80) + ' — danh bạ cũ chưa thay đổi. Có thể thêm tay bằng ô "Thêm dòng" phía trên.'; return; }
-        rows.push([match[1].toUpperCase(), match[2]]);
-      }
-      if(!rows.length){ status.textContent = 'Chưa có địa chỉ hợp lệ.'; return; }
+        if(match) rows.push([match[1].toUpperCase(), match[2]]);
+        else bad.push({no:index + 1, line});
+      });
+      const badText = bad.slice(0, 5).map(item => 'dòng ' + item.no + ' "' + item.line.slice(0, 60) + '"').join('; ') + (bad.length > 5 ? '; … và ' + (bad.length - 5) + ' dòng nữa' : '');
+      if(!rows.length){ status.textContent = bad.length ? 'Không có dòng nào hợp lệ (cần CODE 8 ký tự + địa chỉ bắt đầu bằng "/"): ' + badText + ' — danh bạ cũ chưa thay đổi.' : 'Chưa có địa chỉ hợp lệ.'; return; }
+      /* Dòng sai nhiều hơn dòng đúng thì coi như dán nhầm: không thay danh bạ. */
+      if(bad.length > rows.length){ status.textContent = 'Có ' + bad.length + ' dòng sai, nhiều hơn số dòng đúng (' + rows.length + '): ' + badText + ' — danh bạ cũ chưa thay đổi.'; return; }
       source.value = rows.map(row => row.join('\t')).join('\n');
       localStorage.setItem('aftn.book.replaced', '1');
       source.dispatchEvent(new Event('input', {bubbles:true}));
-      status.textContent = 'Đã cập nhật ' + rows.length + ' địa chỉ.';
+      status.textContent = 'Đã cập nhật ' + rows.length + ' địa chỉ.' + (bad.length ? ' Bỏ qua ' + bad.length + ' dòng sai (CODE phải đủ 8 ký tự, địa chỉ bắt đầu bằng "/"): ' + badText + '. Sửa lại rồi bấm "＋ Thêm dòng" phía trên.' : '');
       paste.value = '';
+      /* Đưa dòng sai đầu tiên lên ô "Thêm dòng" để sửa CODE rồi thêm ngay. */
+      const fix = bad.length && bad[0].line.match(/^(\S+)\s+(\/\S.*)$/);
+      const addCode = document.querySelector('#afAddCode');
+      const addAddr = document.querySelector('#afAddAddr');
+      if(fix && addCode && addAddr){ addCode.value = fix[1].toUpperCase().slice(0, 8); addAddr.value = fix[2].trim(); addCode.focus(); }
     });
     addRow(source);
   };
