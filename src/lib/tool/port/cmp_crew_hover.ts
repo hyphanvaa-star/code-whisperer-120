@@ -10,11 +10,31 @@ export function cmpCrewDisplayRows(raw: unknown): {name:string;role:string;id:st
   });
 }
 
+/** Excel presentation: DHD is never an operating pilot, including CP/CP+ marked DHD. */
+export function cmpCrewExcelDisplay(raw: unknown): {
+  working: ReturnType<typeof cmpCrewDisplayRows>;
+  dhd: ReturnType<typeof cmpCrewDisplayRows>;
+  missingCaptain: boolean;
+  lockReason: string;
+} {
+  const all = cmpCrewDisplayRows(raw);
+  const isDhd = (role:string) => /(^|[^A-Z])DHD([^A-Z]|$)/i.test(role);
+  const isCaptain = (role:string) => /(^|[^A-Z])(CP\+?|CAPT|CAPTAIN)(?=$|[^A-Z])/i.test(role);
+  const dhd = all.filter(person => isDhd(person.role));
+  const working = all.filter(person => !isDhd(person.role));
+  const missingCaptain = all.length > 0 && !working.some(person => isCaptain(person.role));
+  return {
+    working, dhd, missingCaptain,
+    lockReason: missingCaptain ? 'Excel thiếu Cơ trưởng làm việc — nút Crew bị khóa, không thể gửi FliteBrief.' : '',
+  };
+}
+
 export function patchCmpCrewHoverPage(html:string):string {
   const tokens = (styles.match(/^  --crew-hover-[^\n]+/gm) || []).join('\n');
   return html
     .replace('function tipHover(ev){', `
 const cmpCrewDisplayRows = ${cmpCrewDisplayRows.toString()};
+const cmpCrewExcelDisplay = ${cmpCrewExcelDisplay.toString()};
 const cmpOfpCrewCache = new Map();
 function cmpCrewHoverShow(ev, td){
   const data = td._cmpCrewDisplay || {};
@@ -40,18 +60,38 @@ function cmpCrewHoverShow(ev, td){
     const section=node("section","crew-hover-source " + key);
     const title=node("div","crew-hover-source-head");
     title.append(node("span","crew-hover-source-icon",icon),node("strong","",label));
-    const people=cmpCrewDisplayRows(data[key]);
-    title.append(node("span","crew-hover-count",people.length ? String(people.length) + " người" : "—"));
+    const excelView=key === "excel" ? cmpCrewExcelDisplay(data[key]) : null;
+    const people=excelView ? excelView.working : cmpCrewDisplayRows(data[key]);
+    const countText=excelView ? people.length + " làm việc" + (excelView.dhd.length ? " · " + excelView.dhd.length + " DHD" : "") : people.length ? String(people.length) + " \u006e\u0067\u01b0\u1eddi" : "—";
+    title.append(node("span","crew-hover-count",countText));
     section.append(title);
     const list=node("div","crew-hover-list");
+    if(excelView?.missingCaptain){
+      const vacant=node("div","crew-hover-person crew-hover-vacant");
+      vacant.append(node("span","crew-hover-name","CAPT: — (Trống)"),node("span","crew-hover-vacant-label","Thiếu cơ trưởng làm việc"));
+      list.append(vacant);
+    }
     for(const person of people){
       const row=node("div","crew-hover-person");
       row.append(node("span","crew-hover-name",person.name));
       if(person.role || person.id){const meta=node("div","crew-hover-person-meta");if(person.role)meta.append(node("span","crew-hover-role",person.role));if(person.id)meta.append(node("span","crew-hover-id","ID " + person.id));row.append(meta);}
       list.append(row);
     }
-    if(!people.length)list.append(node("div","crew-hover-empty",key === "excel" ? "Chưa có tổ bay từ Crewlist" : key === "ofp" ? (!ofp || ofp.loading ? "Đang đọc OFP…" : ofp.found ? "OFP không ghi tổ bay" : "Chưa có OFP") : "Chưa đọc được tổ bay FliteBrief"));
-    section.append(list);grid.append(section);
+    if(!people.length && !excelView?.missingCaptain)list.append(node("div","crew-hover-empty",key === "excel" ? "Chưa có tổ bay từ Crewlist" : key === "ofp" ? (!ofp || ofp.loading ? "Đang đọc OFP…" : ofp.found ? "OFP không ghi tổ bay" : "Chưa có OFP") : "Chưa đọc được tổ bay FliteBrief"));
+    section.append(list);
+    if(excelView?.dhd.length){
+      const dhdBox=node("div","crew-hover-dhd");
+      dhdBox.append(node("div","crew-hover-dhd-title","DHD — không tính vào tổ bay làm việc"));
+      for(const person of excelView.dhd){
+        const row=node("div","crew-hover-dhd-person");
+        row.append(node("span","crew-hover-name",person.name));
+        if(person.id)row.append(node("span","crew-hover-id","ID " + person.id));
+        dhdBox.append(row);
+      }
+      section.append(dhdBox);
+    }
+    if(excelView?.lockReason)section.append(node("div","crew-hover-lock","⚠ " + excelView.lockReason));
+    grid.append(section);
   }
   el.append(grid);
   if(data.detail)el.append(node("div","crew-hover-detail",data.detail));
@@ -135,6 +175,14 @@ function tipHover(ev){`)
 .crew-hover-id{color:var(--crew-hover-muted);font-family:var(--x-mono,monospace)}
 .crew-hover-detail{margin-top:1em;padding-top:.8em;border-top:1px solid var(--crew-hover-line);font-size:.85em;color:var(--crew-hover-muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .crew-hover-empty{padding:1em 0;color:var(--crew-hover-muted);font-size:.9em}
+.crew-hover-vacant{border-left:3px solid var(--crew-hover-danger);padding-left:.65em;background:var(--crew-hover-danger-soft);border-radius:4px}
+.crew-hover-vacant-label{display:block;color:var(--crew-hover-danger);font-size:.78em;font-weight:700;margin-top:.2em}
+.crew-hover-dhd{margin-top:.75em;padding:.65em .7em;border:1px dashed var(--crew-hover-line);border-radius:6px;background:var(--crew-source-soft)}
+.crew-hover-dhd-title{font-size:.76em;font-weight:750;color:var(--crew-hover-muted);margin-bottom:.35em}
+.crew-hover-dhd-person{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;padding:.3em 0}
+.crew-hover-dhd-person .crew-hover-name{font-size:.88em;font-weight:600}
+.crew-hover-dhd-person .crew-hover-id{font-size:.78em;white-space:nowrap}
+.crew-hover-lock{margin-top:.7em;padding:.65em .7em;border-radius:6px;background:var(--crew-hover-danger-soft);color:var(--crew-hover-danger);font-size:.8em;font-weight:700;line-height:1.4}
 .crew-hover-reg{font-size:1.65em;font-weight:800;font-family:var(--x-mono,monospace);padding:.6em 0 .15em;overflow-wrap:anywhere}
 .crew-hover-reg-caption{font-size:.8em;color:var(--crew-hover-muted);padding-bottom:.6em}
 @media(max-width:580px){.crew-hover-grid{grid-template-columns:minmax(0,1fr)}.crew-hover-head{flex-wrap:wrap}}
