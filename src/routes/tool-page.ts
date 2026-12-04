@@ -2364,56 +2364,88 @@ const KHB_HEADER_SKIN = `<style id="khb-header-skin">
 #wrapFplText > .toolbar2 .ftdsp:focus-within{border-color:#E31937!important;box-shadow:0 0 0 3px rgba(227,25,55,.12)}
 </style>`;
 
-/* Bảng Tạo KHB: lưới phẳng kiểu bảng tính trong khung thẻ bo góc, đầu bảng gọn.
-   Chỉ đổi kích thước/khung; màu cảnh báo của từng ô (đổi tàu, giới hạn, PLD…) giữ nguyên. */
+/* Bảng Tạo KHB (V 8.57): bảng dữ liệu phẳng trong thẻ bo góc — đầu bảng sáng có vạch đỏ thương hiệu,
+   chỉ kẻ ngang + vạch ngăn giữa các nhóm cột, ô có cảnh báo/thay đổi thành nhãn bo tròn.
+   Chỉ đổi trình bày; màu cảnh báo của từng ô (đổi tàu, giới hạn, PLD…) và cách gõ kiểu Excel giữ nguyên. */
 const KHB_TABLE_MODERN = `<style id="khb-table-modern">
-#wrapFplText > .tbl-wrap{margin:10px 14px 14px !important;border:1px solid #D9DFE8 !important;border-radius:12px !important;
-  background:#fff !important;box-shadow:0 1px 2px rgba(15,23,42,.05),0 12px 28px -16px rgba(15,23,42,.22) !important;overflow:auto !important}
-#wrapFplText table.fttbl{width:2000px !important;font-size:14px !important;border-collapse:separate !important;border-spacing:0 !important}
+#wrapFplText{--khb-line:#E9EDF3;--khb-group:#D5DCE6;--khb-head:#F6F8FB;--khb-head-ink:#475569;--khb-hover:#F5F8FC;--khb-pick:#FFF6F7;--khb-brand:#E31937}
+#wrapFplText > .tbl-wrap{margin:10px 14px 14px !important;border:1px solid #DDE3EC !important;border-radius:14px !important;
+  background:#fff !important;box-shadow:0 1px 2px rgba(15,23,42,.04),0 16px 32px -22px rgba(15,23,42,.28) !important;overflow:auto !important}
+#wrapFplText table.fttbl{width:2090px !important;font-size:14px !important;border-collapse:separate !important;border-spacing:0 !important}
+#wrapFplText table.fttbl :is(th,td):nth-child(1){width:40px !important}
 #wrapFplText table.fttbl :is(th,td):nth-child(3){width:250px !important}
-#wrapFplText table.fttbl :is(th,td):nth-child(4){width:104px !important}
+#wrapFplText table.fttbl :is(th,td):nth-child(4){width:100px !important}
 #wrapFplText table.fttbl :is(th,td):nth-child(5){width:108px !important}
 #wrapFplText table.fttbl :is(th,td):nth-child(6){width:64px !important}
-#wrapFplText table.fttbl :is(th,td):nth-child(7),#wrapFplText table.fttbl :is(th,td):nth-child(8){width:68px !important}
+#wrapFplText table.fttbl :is(th,td):nth-child(7),#wrapFplText table.fttbl :is(th,td):nth-child(8){width:66px !important}
 #wrapFplText table.fttbl :is(th,td):nth-child(9),#wrapFplText table.fttbl :is(th,td):nth-child(10),#wrapFplText table.fttbl :is(th,td):nth-child(11){width:76px !important}
-#wrapFplText table.fttbl :is(th,td):nth-child(12),#wrapFplText table.fttbl :is(th,td):nth-child(13){width:215px !important}
-/* Đầu bảng: đỏ thương hiệu phẳng, chữ nhỏ giãn đều */
+#wrapFplText table.fttbl :is(th,td):nth-child(12),#wrapFplText table.fttbl :is(th,td):nth-child(13){width:244px !important}
+#wrapFplText table.fttbl :is(th,td):nth-child(14){width:176px !important}
+/* Đầu bảng: nền sáng, chữ nhỏ giãn đều, một vạch đỏ thương hiệu chạy ngang phía trên */
 #wrapFplText table.fttbl thead th{
-  height:40px !important;padding:0 10px !important;font-size:11px !important;font-weight:700 !important;letter-spacing:.08em !important;
-  text-transform:uppercase !important;color:#fff !important;background:#C8102E !important;background-image:none !important;
-  border:0 !important;border-right:1px solid rgba(255,255,255,.16) !important;border-bottom:2px solid #9F0D24 !important;
+  height:40px !important;padding:2px 10px 0 !important;font-size:10.5px !important;font-weight:700 !important;letter-spacing:.09em !important;
+  text-transform:uppercase !important;color:var(--khb-head-ink) !important;-webkit-text-fill-color:var(--khb-head-ink) !important;
+  background:var(--khb-head) !important;background-image:none !important;
+  border:0 !important;border-bottom:1px solid var(--khb-group) !important;box-shadow:inset 0 3px 0 var(--khb-brand) !important;
   vertical-align:middle !important;z-index:5 !important}
-#wrapFplText table.fttbl thead th:first-child{border-top-left-radius:11px !important}
-#wrapFplText table.fttbl thead th:last-child{border-top-right-radius:11px !important;border-right:0 !important}
-/* Lưới kiểu bảng tính: đường kẻ mảnh, ô nhập phẳng nằm gọn trong ô */
-#wrapFplText table.fttbl tbody td{padding:3px 4px !important;height:44px;border:0 !important;
-  border-bottom:1px solid #E8ECF1 !important;border-right:1px solid #F0F2F6 !important;font-size:14px;transition:background-color .12s}
-#wrapFplText table.fttbl tbody td:last-child{border-right:0 !important}
-#wrapFplText .fttbl tbody tr:nth-child(even) td{background:#FBFCFD}
-#wrapFplText .fttbl tbody tr:hover td{background:#F3F7FD}
-#wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td{background:#FFF3F5}
-#wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td:first-child{box-shadow:inset 3px 0 0 #E31937}
+#wrapFplText table.fttbl thead th:nth-child(2){color:#0F172A !important;-webkit-text-fill-color:#0F172A !important}
+#wrapFplText table.fttbl thead th:first-child{border-top-left-radius:13px !important}
+#wrapFplText table.fttbl thead th:last-child{border-top-right-radius:13px !important}
+/* Lưới: chỉ kẻ ngang; vạch dọc chỉ ngăn các nhóm cột (chuyến · tàu · chặng · giờ · tổ bay · đường bay · dự bị) */
+#wrapFplText table.fttbl tbody td{padding:3px 4px !important;height:42px;border:0 !important;
+  border-bottom:1px solid var(--khb-line) !important;font-size:14px;transition:background-color .12s}
+#wrapFplText table.fttbl :is(th,td):is(:nth-child(3),:nth-child(6),:nth-child(8),:nth-child(11),:nth-child(13),:nth-child(17),:nth-child(20)){border-right:1px solid var(--khb-group) !important}
+#wrapFplText table.fttbl tbody td:is(:nth-child(3),:nth-child(6),:nth-child(8),:nth-child(11),:nth-child(13),:nth-child(17),:nth-child(20)){border-right-color:var(--khb-line) !important}
+#wrapFplText .fttbl tbody tr:nth-child(even) td{background:#fff}
+#wrapFplText .fttbl tbody tr:hover td{background:var(--khb-hover)}
+#wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td{background:var(--khb-pick)}
+#wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td:first-child{box-shadow:inset 3px 0 0 var(--khb-brand)}
+html:not(.tint):not(.night) #wrapFplText .fttbl tbody td.ft-pld-cell{background:#fff !important}
+html:not(.tint):not(.night) #wrapFplText .fttbl tbody tr:hover td.ft-pld-cell{background:var(--khb-hover) !important}
+html:not(.tint):not(.night) #wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td.ft-pld-cell{background:var(--khb-pick) !important}
+/* Ô nhập phẳng, chìm vào ô bảng */
 #wrapFplText .fttbl :where(tbody input[type=text]){height:36px !important;line-height:36px !important;font-size:14.5px !important;
-  padding:0 8px !important;border-radius:6px !important;border-color:transparent !important;background:transparent !important;
+  padding:0 8px !important;border-radius:7px !important;border-color:transparent !important;background:transparent !important;
   font-variant-numeric:tabular-nums;letter-spacing:.01em;transition:border-color .12s,background-color .12s}
-#wrapFplText .fttbl :where(tbody input[type=text]):hover{border-color:#C7D0DC !important;background:#fff !important}
+#wrapFplText .fttbl :where(tbody input[type=text]):hover{border-color:#CBD5E1 !important;background:#fff !important}
 #wrapFplText .fttbl tbody input[type=text]:focus{border-color:transparent !important;background-color:#fff !important;box-shadow:none !important}
+/* Thứ bậc chữ: số chuyến và chặng đậm nhất, ngày / giờ UTC / loại tàu nhẹ hơn (chỉ đổi độ đậm, không đổi màu theo bảng màu) */
+#wrapFplText table.fttbl td:nth-child(2) input[type=text]{font-size:15.5px !important;font-weight:800 !important;letter-spacing:.02em}
+#wrapFplText table.fttbl td:is(:nth-child(7),:nth-child(8),:nth-child(9)) input[type=text]{font-weight:700 !important}
+#wrapFplText table.fttbl td:is(:nth-child(4),:nth-child(6),:nth-child(10),:nth-child(11),:nth-child(16),:nth-child(17)) input[type=text]:not([class*="ft-"]){font-weight:500 !important;opacity:.78}
+#wrapFplText table.fttbl td:is(:nth-child(12),:nth-child(13),:nth-child(14)) input[type=text]:not([class*="ft-"]){font-weight:500 !important;letter-spacing:0}
+/* Ô có thay đổi / cảnh báo / A330: nhãn bo tròn gọn, nằm giữa ô (màu do rule gốc quyết định) */
+#wrapFplText table.fttbl tbody input[type=text]:is(.ft-chg,.ft-chg-fpl,.ft-chg-both,.ft-chg-ok,.ft-lim-crit,.ft-lim-warn,.ft-ac-a330),
+#wrapFplText table.fttbl tbody :is(.ft-chg,.ft-chg-fpl,.ft-chg-both,.ft-chg-ok) > input[type=text]{
+  height:30px !important;line-height:28px !important;border-radius:999px !important;border-width:1px !important;border-style:solid !important}
+#wrapFplText .fttbl input[type=text].ft-chg,#wrapFplText .fttbl .ft-chg input[type=text]{-webkit-text-fill-color:#EA580C !important}
 /* Mã ngắn, giờ, số: canh giữa cho thẳng cột */
 #wrapFplText table.fttbl :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(9),:nth-child(10),:nth-child(11),:nth-child(15),:nth-child(16),:nth-child(17),:nth-child(18),:nth-child(19),:nth-child(20),:nth-child(21),:nth-child(22)){text-align:center !important}
 #wrapFplText table.fttbl td:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(9),:nth-child(10),:nth-child(11),:nth-child(16),:nth-child(17),:nth-child(18),:nth-child(19),:nth-child(20),:nth-child(21),:nth-child(22)) input[type=text]{text-align:center !important;padding:0 4px !important}
-#wrapFplText table.fttbl td:nth-child(2) input[type=text]{font-size:15.5px !important;font-weight:800 !important;letter-spacing:.02em}
-#wrapFplText table.fttbl input[type=checkbox]{width:18px !important;height:18px !important;accent-color:#E31937 !important}
-#wrapFplText table.fttbl td.ftperf{font-size:12.5px !important;line-height:1.4 !important;padding:8px 10px !important;vertical-align:middle !important}
-#wrapFplText table.fttbl td.dimcell{color:#CBD5E1 !important}
+/* Ô tick: vuông bo góc, đỏ thương hiệu khi chọn */
+#wrapFplText table.fttbl input[type=checkbox]{appearance:none;width:18px !important;height:18px !important;margin:0;vertical-align:middle;cursor:pointer;
+  border:1.5px solid #B8C2D0 !important;border-radius:5px !important;background:#fff center/12px 12px no-repeat;transition:background-color .12s,border-color .12s,box-shadow .12s}
+#wrapFplText table.fttbl input[type=checkbox]:hover{border-color:var(--khb-brand)}
+#wrapFplText table.fttbl input[type=checkbox]:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(227,25,55,.2)}
+#wrapFplText table.fttbl input[type=checkbox]:checked{border-color:var(--khb-brand) !important;background-color:var(--khb-brand) !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5'/%3E%3C/svg%3E") !important}
+#wrapFplText table.fttbl input[type=checkbox]:indeterminate{border-color:var(--khb-brand) !important;background-color:var(--khb-brand) !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h6'/%3E%3C/svg%3E") !important}
+#wrapFplText table.fttbl td.ftperf{font-size:12px !important;line-height:1.45 !important;padding:7px 12px !important;vertical-align:middle !important;letter-spacing:.01em}
+/* Dòng trống: để trắng như bảng tính, không rải dấu gạch */
+#wrapFplText table.fttbl td.dimcell{color:transparent !important;-webkit-text-fill-color:transparent !important;user-select:none}
 #wrapFplText .ft-pld-value{font-size:15px !important;line-height:22px !important}
+html.night #wrapFplText{--khb-line:#2a303c;--khb-group:#3a4252;--khb-hover:#252d3b;--khb-pick:#2e222a}
 html.night #wrapFplText > .tbl-wrap{background:#1b1f27 !important;border-color:#3a4050 !important}
-html.night #wrapFplText table.fttbl tbody td{border-bottom-color:#2a303c !important;border-right-color:#242a35 !important}
 html.night #wrapFplText .fttbl tbody td{background:#1b1f27}
-html.night #wrapFplText .fttbl tbody tr:nth-child(even) td{background:#1e2430}
+html.night #wrapFplText .fttbl tbody tr:nth-child(even) td{background:#1b1f27}
 html.night #wrapFplText .fttbl tbody tr:hover td{background:#252d3b !important}
 html.night #wrapFplText .fttbl tbody input[type=text]:not([class*="ft-"]){color:#D7DEEA !important;-webkit-text-fill-color:#D7DEEA !important}
 html.night #wrapFplText .fttbl tbody tr:has(td:first-child input:checked) td{background:#2e222a !important}
 html.night #wrapFplText .fttbl :where(tbody input[type=text]):hover,html.night #wrapFplText .fttbl tbody input[type=text]:focus{border-color:#4a5468 !important;background-color:#232a36 !important}
+html:is(.tint,.night) #wrapFplText{--khb-line:var(--theme-line);--khb-group:var(--theme-line)}
+html:is(.tint,.night) #wrapFplText table.fttbl thead th{box-shadow:inset 0 3px 0 var(--theme-accent) !important;border-bottom-color:var(--theme-line) !important}
+html:is(.tint,.night) #wrapFplText table.fttbl input[type=checkbox]:not(:checked):not(:indeterminate){background-color:var(--theme-paper);border-color:var(--theme-muted)}
 </style>`;
 
 /* Bảng Hiển thị chung + Công cụ hỗ trợ: cùng phong cách thẻ với bảng KHB
@@ -3538,7 +3570,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.56')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.57')
+    // V 8.57: bảng Flight Planning thiết kế lại — đầu bảng sáng có vạch đỏ, chỉ kẻ ngang + vạch ngăn nhóm cột, nhãn bo tròn, ô tick mới, dòng trống để trắng.
     // V 8.56: Sohee AI chat dán (Ctrl+V)/kéo-thả/chọn ảnh và đọc ảnh; ảnh thu nhỏ trong trình duyệt, máy chủ kiểm tra loại/dung lượng (port/ai_chat_images.ts).
     // V 8.55: khôi phục ảnh máy bay, bảo vệ màu thương hiệu và căn ô lọc/nút theo bảng màu.
     // V 8.54: giữ cảnh báo vòng chờ trong SID/STAR, ghi rõ HLDG PATTERN + tên điểm.
