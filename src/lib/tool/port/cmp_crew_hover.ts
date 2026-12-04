@@ -29,6 +29,24 @@ export function cmpCrewExcelDisplay(raw: unknown): {
   };
 }
 
+/**
+ * Pilots printed on the OFP that are not in the operating crew (Crewlist, else FliteBrief).
+ * null = cannot tell (no OFP crew line, no reference, or a reference pilot without an ID) — never a warning.
+ */
+export function cmpOfpCrewStale(ofp: unknown, refRaw: unknown): {role:string;id:string;name:string}[] | null {
+  if (!Array.isArray(ofp) || !ofp.length) return null;
+  const ref = String(refRaw || '').split(/[;\n]+/).map(s => s.trim()).filter(Boolean)
+    .filter(s => !/\([^)]*DHD[^)]*\)/i.test(s));
+  if (!ref.length) return null;
+  const ids = new Set<string>();
+  for (const s of ref) {
+    const m = /\)\s*-?\s*(\d{3,6})\s*$/.exec(s);
+    if (!m) return null;
+    ids.add(String(m[1]).replace(/^0+/, ''));
+  }
+  return ofp.filter(p => p && p.id && !ids.has(String(p.id).replace(/^0+/, '')));
+}
+
 export function patchCmpCrewHoverPage(html:string):string {
   const tokens = (styles.match(/^  --crew-hover-[^\n]+/gm) || []).join('\n');
   return html
@@ -36,6 +54,43 @@ export function patchCmpCrewHoverPage(html:string):string {
 const cmpCrewDisplayRows = ${cmpCrewDisplayRows.toString()};
 const cmpCrewExcelDisplay = ${cmpCrewExcelDisplay.toString()};
 const cmpOfpCrewCache = new Map();
+const cmpOfpCrewStale = ${cmpOfpCrewStale.toString()};
+/* OFP still printing pilots who left the crew: Crewlist is the reference, FliteBrief when no Crewlist row. */
+function cmpOfpCrewCheck(sid){
+  const w = W_CACHE[sid];
+  if(!w || !Array.isArray(w.ofp_crew)) return null;
+  const bound = cmpBind[String(sid)];
+  const cmpRow = typeof cmpSyncRow === "function" ? cmpSyncRow(sid) : null;
+  const c = (bound && bound.crew && bound.crew.verdict) ? bound.crew : (C_CACHE[sid] || (cmpRow && cmpRow.crew && cmpRow.crew.verdict ? cmpRow.crew : null));
+  if(c && c.verdict && !c.fb_empty && !c.same) return null; // Crewlist≠FliteBrief: the Crew button owns that case
+  const ref = (c && c.verdict && c.excel) || (c && c.flite) || CREW_NAMES[String(sid)] || "";
+  const stale = cmpOfpCrewStale(w.ofp_crew, ref);
+  return stale && stale.length ? {stale, ref, ofp:w.ofp_crew.map(p=>p.role+" "+p.id+" "+p.name).join("; ")} : null;
+}
+/* REQ evidence for the CFP button: same shape as a Crewlist crew change so vReqCell/chgreq are reused. */
+function cmpOfpCrewEvidence(r){
+  const f = typeof cmpActionFlight === "function" ? cmpActionFlight(r) : null;
+  if(!f) return null;
+  const hit = cmpOfpCrewCheck(f.id);
+  return hit ? {sector_id:f.id, fb_std:f.std, ops_ok:true, reg:{changed:false},
+    crew:{changed:true, ofp:true, raw_old:"OFP: " + hit.ofp, raw_new:hit.ref}} : null;
+}
+function cmpOfpCrewPaint(sid){
+  const td = document.querySelector('#cmpBody td[data-crew-sid="' + sid + '"]');
+  if(td){
+    const bad = !!cmpOfpCrewCheck(sid);
+    td.classList.toggle("cmp-crew-ofp-bad", bad);
+    const ic = td.querySelector(".cmp-crew"); if(ic) ic.classList.toggle("ofp-bad", bad);
+  }
+  const r = typeof cmpSyncRow === "function" ? cmpSyncRow(sid) : null;
+  if(r && typeof cmpReqPaint === "function") cmpReqPaint(r);
+}
+const cmpOfpCrewPaintWeight = paintWeight;
+paintWeight = function(sid, w, why){
+  const out = cmpOfpCrewPaintWeight.apply(this, arguments);
+  try{ cmpOfpCrewPaint(sid); }catch(_){}
+  return out;
+};
 function cmpCrewHoverShow(ev, td){
   const data = td._cmpCrewDisplay || {};
   const el = tafTipEl();
@@ -43,7 +98,10 @@ function cmpCrewHoverShow(ev, td){
   const node = (tag, cls, text) => {const n=document.createElement(tag);n.className=cls;if(text)n.textContent=text;return n;};
   const head=node("div","crew-hover-head");
   head.append(node("span","crew-hover-heading","Tổ bay"));
-  if(data.same !== null && data.same !== undefined) head.append(node("span","crew-hover-status" + (data.same ? "" : " mismatch"),data.same ? "✓ Khớp" : "≠ Có khác biệt"));
+  const sidOfp=String(td.dataset.crewSid || "");
+  const ofpBad=sidOfp ? cmpOfpCrewCheck(sidOfp) : null;
+  if(ofpBad) head.append(node("span","crew-hover-status mismatch","≠ Lệch OFP"));
+  else if(data.same !== null && data.same !== undefined) head.append(node("span","crew-hover-status" + (data.same ? "" : " mismatch"),data.same ? "✓ Khớp" : "≠ Có khác biệt"));
   el.append(head,node("div","crew-hover-file",cmpSourceTip("crew")));
   const grid=node("div","crew-hover-grid three");
   const sid=String(td.dataset.crewSid || "");
@@ -56,6 +114,7 @@ function cmpCrewHoverShow(ev, td){
     }).catch(()=>cmpOfpCrewCache.set(sid,{t:Date.now(),found:false,error:true,text:""}));
   }
   data.ofp=(ofp && ofp.text) || "";
+  const ofpStaleIds=new Set(((ofpBad && ofpBad.stale) || []).map(p=>String(p.id)));
   for(const [key,label,icon] of [["excel","Excel","▦"],["flite","FliteBrief","✈"],["ofp","OFP","📄"]]){
     const section=node("section","crew-hover-source " + key);
     const title=node("div","crew-hover-source-head");
@@ -72,7 +131,7 @@ function cmpCrewHoverShow(ev, td){
       list.append(vacant);
     }
     for(const person of people){
-      const row=node("div","crew-hover-person");
+      const row=node("div","crew-hover-person" + (key === "ofp" && ofpStaleIds.has(String(person.id).replace(/^0+/,"")) ? " crew-hover-stale" : ""));
       row.append(node("span","crew-hover-name",person.name));
       if(person.role || person.id){const meta=node("div","crew-hover-person-meta");if(person.role)meta.append(node("span","crew-hover-role",person.role));if(person.id)meta.append(node("span","crew-hover-id","ID " + person.id));row.append(meta);}
       list.append(row);
@@ -94,6 +153,7 @@ function cmpCrewHoverShow(ev, td){
     grid.append(section);
   }
   el.append(grid);
+  if(ofpBad)el.append(node("div","crew-hover-lock","⚠ OFP còn in tổ bay cũ (" + ofpBad.stale.map(p=>p.role+" "+p.id+" "+p.name).join(", ") + ") — bấm số CFP đang nháy đỏ để xuất REQ và tính lại kế hoạch bay."));
   if(data.detail)el.append(node("div","crew-hover-detail",data.detail));
   el.classList.add("show"); moveTafTip(ev);
 }
@@ -146,7 +206,7 @@ function tipHover(ev){`)
     .replace('  if(!inExcel || !cell || !cell.verdict){\n    const sidK', `  td._cmpCrewDisplay = {excel:inExcel && cell ? cell.excel || "" : "",flite:(cell && cell.flite) || CREW_NAMES[String(td.dataset.crewSid || "")] || "",same:cell && cell.verdict && !cell.fb_empty ? !!cell.same : null,detail:(cell && cell.detail) || ""};
   if(!inExcel || !cell || !cell.verdict){
     const sidK`)
-    .replace('  ic.className = "cmp-crew " + (cell.same ? "ok" : "bad");', '  ic.className = "cmp-crew " + (cell.fb_empty ? "wait" : cell.same ? "ok" : "bad");')
+    .replace('  ic.className = "cmp-crew " + (cell.same ? "ok" : "bad");', '  ic.className = "cmp-crew " + (cell.fb_empty ? "wait" : cell.same ? "ok" : "bad");\n  if(td.dataset.crewSid && cmpOfpCrewCheck(td.dataset.crewSid)){ic.classList.add("ofp-bad");td.classList.add("cmp-crew-ofp-bad");}else td.classList.remove("cmp-crew-ofp-bad");')
     .replace('  const pickReg = v => {', `  td._cmpRegDisplay = {kind:"aims",excel:inExcel && cell ? cell.excel || "" : "",flite:(cell && cell.flite) || fallback || "",same:cell && cell.verdict ? !!cell.same : null,detail:(cell && cell.detail) || ""};
   const pickReg = v => {`)
     .replace('  td.classList.toggle("cmp-fpl-match", state.same);', `  td._cmpRegDisplay = {kind:"fpl",excel:excelReg || "",flite:(f && f.reg) || "",same:excelReg && f && f.reg ? state.same : null,fallback:!excelReg ? reg || "" : ""};
@@ -158,6 +218,8 @@ function tipHover(ev){`)
 .crew-hover-heading{font-size:1.2em;font-weight:800}
 .crew-hover-status{color:var(--crew-hover-excel);background:var(--crew-hover-excel-soft);border-radius:6px;padding:.25em .6em;font-weight:700;font-size:.85em;flex-shrink:0}
 .cmp-crew.wait{color:var(--crew-hover-muted)}
+.cmp-crew.ofp-bad{color:var(--crew-hover-danger)!important}
+.crew-hover-stale{border-left:3px solid var(--crew-hover-danger);padding-left:.65em;background:var(--crew-hover-danger-soft);border-radius:4px}
 .crew-hover-status.mismatch{color:var(--crew-hover-danger);background:var(--crew-hover-danger-soft)}
 .crew-hover-file{font-size:.85em;color:var(--crew-hover-muted);margin:.5em 0 1em;overflow-wrap:anywhere}
 .crew-hover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}

@@ -44,3 +44,25 @@ describe('Compare pop-up buttons split into Ack + main action', () => {
     expect(document.querySelector('.cmp-cfp-req')).toBeNull();
   });
 });
+
+describe('CFP REQ when the OFP still prints the previous crew', () => {
+  beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
+
+  it('blinks the CFP number for REQ although Crewlist and FliteBrief already agree', () => {
+    document.body.innerHTML = '<table><tbody id="cmpBody"><tr><td data-w="cfp" data-sid="724"><span class="v">8496</span></td></tr></tbody></table>';
+    const context = vm.createContext({document,window:{parent:{__fbUserId:()=> 'hy'}},localStorage,
+      cmpReqChange,cmpSourceChange,cmpAircraftChange,cmpReqKey,
+      cmpActionFlight:()=>({...f,dep_icao:f.dep,dest_icao:f.arr}),
+      cmpOfpCrewEvidence:()=>({sector_id:724,fb_std:f.std,ops_ok:true,reg:{changed:false},
+        crew:{changed:true,ofp:true,raw_old:'OFP: CAPT 11873 KUNTJAHY',raw_new:'-GUPTA RAMAN(CP) 12176'}}),
+      xls:{file:'new.xlsx'},cmpSyncSources:{current:'new.xlsx',crew:[],fpl:[]},cmpBind:{},
+      alert(){},setTimeout:()=>0});
+    const start = patched.indexOf('const cmpReqDone');
+    vm.runInContext(patched.slice(start,patched.indexOf('function cmpMsgPaint',start)),context);
+    context.r = {sector_id:724,callsign:'VJC724',dep:'SGN',arr:'DAD',cfp_no:'8496'};
+    vm.runInContext('cmpReqPaint(r)',context);
+    const b = document.querySelector<HTMLButtonElement>('.cmp-cfp-req');
+    expect(b?.textContent).toBe('8496');
+    expect(b?.title).toContain('OFP còn in tổ bay cũ');
+  });
+});

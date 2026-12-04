@@ -266,7 +266,7 @@ async function fetchOneWeight(
   const key = `ofp.w.${sectorId}`;
   if (!revalidate) {
     const cached = await getJson<CachedWeights | null>(ctx, key, null);
-    if (cached && cached.w && "wpts" in cached.w && Number(cached.w["cache_schema"]) >= OFP_CACHE_SCHEMA && Date.now() - cached.at < OFP_WEIGHTS_TTL_MS) return cached.w;
+    if (cached && cached.w && "wpts" in cached.w && "ofp_crew" in cached.w && Number(cached.w["cache_schema"]) >= OFP_CACHE_SCHEMA && Date.now() - cached.at < OFP_WEIGHTS_TTL_MS) return cached.w;
   }
   const readCacheFallback = async (): Promise<Record<string, unknown> | null> => {
     const cached = await getJson<CachedWeights | null>(ctx, key, null);
@@ -300,6 +300,8 @@ async function fetchOneWeight(
     const wt = parseWaypointTimes(ofpText);
     dict["etd"] = wt.etd;
     dict["wpts"] = wt.wpts;
+    // Pilots printed on this OFP — Compare flags an OFP still carrying the previous crew.
+    dict["ofp_crew"] = (await import("../port/fpl_tool")).ofpCrew(ofpText);
     await setJson(ctx, key, { w: dict, at: Date.now() } satisfies CachedWeights);
     return dict;
   } catch {

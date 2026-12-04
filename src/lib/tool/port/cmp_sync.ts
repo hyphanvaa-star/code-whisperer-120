@@ -611,10 +611,13 @@ function cmpReqEvidence(r){
   if(!f || !xls || !xls.file) return null;
   let row = cmpSyncSources.current === xls.file ? cmpReqChange(cmpSyncSources.crew, f.id, f.std) : null;
   if(!row && typeof cmpLiveChange === "function"){ const live = cmpLiveChange(r); if(live) row = {sector_id:live.sector_id, fb_std:live.fb_std, ops_ok:true, reg:live.reg, crew:live.crew}; }
+  // No crew/aircraft change, but the OFP still prints the previous pilots: the CFP must be recalculated too.
+  const ofpRow = !row && typeof cmpOfpCrewEvidence === "function" ? cmpOfpCrewEvidence(r) : null;
+  if(ofpRow) row = ofpRow;
   if(!row) return null;
-  const bound = cmpBind[String(r.sector_id)];
+  const bound = ofpRow ? null : cmpBind[String(r.sector_id)];
   const norm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const reg = ((bound && bound.reg) || r.reg_cmp || {}).excel;
+  const reg = ((bound && bound.reg) || (ofpRow ? null : r.reg_cmp) || {}).excel;
   if(reg && row.reg && row.reg.new && norm(reg) !== norm(row.reg.new)) return null;
   if(bound && bound.crew && bound.crew.excel && row.crew && row.crew.raw_new
     && String(bound.crew.excel).trim() !== String(row.crew.raw_new).trim()) return null;
@@ -637,7 +640,7 @@ function cmpReqPaint(r){
   const b = document.createElement("button"); b.type = "button"; b.className = "briefbtn cmp-cfp-req";
   b.textContent = r.cfp_no || "—";
   b.disabled = cmpReqBusy.has(e.key);
-  b.title = "Crewlist đổi " + (cmpAircraftChange(e.row.reg) ? "tàu" : "crew") + " — bấm xuất FPL.req; PAY, Extra và DSP giữ từ OFP cũ";
+  b.title = (e.row.crew && e.row.crew.ofp ? "OFP còn in tổ bay cũ" : "Crewlist đổi " + (cmpAircraftChange(e.row.reg) ? "tàu" : "crew")) + " — bấm xuất FPL.req; PAY, Extra và DSP giữ từ OFP cũ";
   b.setAttribute("aria-label", "Xuất REQ " + e.f.callsign + " CFP " + (r.cfp_no || "—"));
   b.onclick = async ev => {
     ev.stopPropagation();
