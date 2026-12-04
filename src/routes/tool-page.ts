@@ -2446,6 +2446,17 @@ html.night #wrapFplText .fttbl :where(tbody input[type=text]):hover,html.night #
 html:is(.tint,.night) #wrapFplText{--khb-line:var(--theme-line);--khb-group:var(--theme-line)}
 html:is(.tint,.night) #wrapFplText table.fttbl thead th{box-shadow:inset 0 3px 0 var(--theme-accent) !important;border-bottom-color:var(--theme-line) !important}
 html:is(.tint,.night) #wrapFplText table.fttbl input[type=checkbox]:not(:checked):not(:indeterminate){background-color:var(--theme-paper);border-color:var(--theme-muted)}
+/* Flight number is the entry point: keep a visible field even on empty rows. */
+#wrapFplText table.fttbl #ftBody td:nth-child(2) input[type=text]{
+  box-sizing:border-box;min-width:0;width:100%;border:1.5px solid var(--x-mute) !important;
+  background:var(--x-card) !important;color:var(--x-khb-ink) !important;-webkit-text-fill-color:var(--x-khb-ink) !important;
+  border-radius:6px !important;letter-spacing:0;box-shadow:0 1px 2px color-mix(in srgb,var(--x-ink) 8%,transparent) !important}
+#wrapFplText table.fttbl #ftBody td:nth-child(2) input[type=text]::placeholder{
+  color:var(--x-ink2) !important;-webkit-text-fill-color:var(--x-ink2) !important;opacity:1;font-size:12px;font-weight:500;letter-spacing:0}
+#wrapFplText table.fttbl #ftBody td:nth-child(2) input[type=text]:hover{border-color:var(--khb-brand) !important}
+#wrapFplText table.fttbl #ftBody td:nth-child(2) input[type=text]:focus{
+  border-color:var(--khb-brand) !important;outline:2px solid var(--khb-brand) !important;outline-offset:1px;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--khb-brand) 12%,transparent) !important}
 </style>`;
 
 /* Bảng Hiển thị chung + Công cụ hỗ trợ: cùng phong cách thẻ với bảng KHB
@@ -2579,6 +2590,7 @@ async function page(): Promise<string> {
   const raw = (await import("@/tool/page.html?raw")).default as string;
   cached = patchCmpDspFastPage(patchCmpBatchPage(patchCmpValidationPage(patchKhbCrewSyncPage(patchKhbPayloadPage(patchFlightIdentityPage(patchAccountMemoryPage(patchFlightRefreshPage(raw))))))))
     .replace('</head>', KHB_RESULT_SKIN + KHB_HEADER_SKIN + CMP_HEADER_SKIN + TOOL_HEADER_SKIN + KHB_TABLE_MODERN + TABLE_MODERN + '</head>')
+    .replace('function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");', 'function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");\n  inp.placeholder = "Số chuyến";\n  inp.setAttribute("aria-label", "Số chuyến bay dòng " + (index + 1));')
     .replace('</body>', PLD_HOVER + '</body>')
     // V 6.08: CFP time cell shows OFP STA (UTC) under STD instead of local time.
     .replace(`  if(r.std_excel){
@@ -3570,7 +3582,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.60')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.61')
     // V 8.60: tab đang chọn giữ chữ và biểu tượng tương phản với màu nền ở mọi bảng màu/night mode.
     // V 8.59: CREW hover tách DHD khỏi tổ bay làm việc, báo CAPT trống và lý do khóa gửi FliteBrief khi Excel thiếu cơ trưởng.
     // V 8.58: AviWeb mở lại cho mọi tài khoản dispatcher (công tắc AVIWEB_ADMIN_ONLY = false).
