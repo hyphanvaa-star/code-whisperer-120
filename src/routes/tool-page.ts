@@ -3582,7 +3582,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.62')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.63')
+    // V 8.63: REQ tự lấy PLD Omni giữ nguyên EST, không cộng thêm 1000 kg; PAY nhập tay giữ nguyên.
     // V 8.60: tab đang chọn giữ chữ và biểu tượng tương phản với màu nền ở mọi bảng màu/night mode.
     // V 8.59: CREW hover tách DHD khỏi tổ bay làm việc, báo CAPT trống và lý do khóa gửi FliteBrief khi Excel thiếu cơ trưởng.
     // V 8.58: AviWeb mở lại cho mọi tài khoản dispatcher (công tắc AVIWEB_ADMIN_ONLY = false).

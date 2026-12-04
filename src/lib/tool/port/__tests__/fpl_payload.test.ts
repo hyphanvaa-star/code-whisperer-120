@@ -46,7 +46,7 @@ describe('KHB flight-date payload', () => {
     expect(shown[0]?.etd).toBe('16:30');
     expect(omniPayload(omni774, shown[0] ?? {})).toBe(15040);
     const items = exportPayloadItems(parsedDb, shown, omni774);
-    expect(items[0]?.pay).toBe('16040');
+    expect(items[0]?.pay).toBe('15040');
     expect(build_req(parsedDb, items, 'TEST', [])).toContain('ETD÷0930');
   });
   it.each(flights.map((f, i) => [f, ests[i]] as const))('matches October 12', (f, est) => {
@@ -61,10 +61,15 @@ describe('KHB flight-date payload', () => {
     expect(omniPayload(rows, { ...flights[0], date: '2026-10-12' })).toBe(22329);
     expect(omniPayload(rows, { ...flights[0], date: '12/10/2026' })).toBe(22329);
   });
-  it('normal export ignores seed and uses correct EST + 1000', () => {
+  it('normal export uses exact Omni EST without adding 1000 kg', () => {
     const items = exportPayloadItems(db, flights, rows);
-    expect(items.map(i => i.pay)).toEqual(['23329', '15540', '17980']);
-    expect(build_req(db, items, 'TEST', []).match(/PAY÷\d+/g)).toEqual(['PAY÷23329', 'PAY÷15540', 'PAY÷17980']);
+    expect(items.map(i => i.pay)).toEqual(['22329', '14540', '16980']);
+    expect(build_req(db, items, 'TEST', []).match(/PAY÷\d+/g)).toEqual(['PAY÷22329', 'PAY÷14540', 'PAY÷16980']);
+  });
+  it('exports exact Omni payload for A330 as well', () => {
+    const items = exportPayloadItems(db, [{ ...flights[0], ac: '330' }], rows);
+    expect(items[0]?.pay).toBe('22329');
+    expect(build_req(db, items, 'TEST', [])).toContain('PAY÷22329');
   });
   it('exports the exact manually typed grid PAY', () => {
     const items = exportPayloadItems(db, [{ ...flights[0], pay: '22000' }], rows);

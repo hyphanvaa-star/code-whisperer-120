@@ -39,13 +39,13 @@ export function omniPayload(rows: Raw[], flight: Raw): number | null {
   const n = Number(matches[0]?.est_payload);
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
 }
-/** Preserve grid PAY; normal export keeps the original EST + 1000 rule. */
+/** Preserve grid PAY; otherwise export the matched Omni EST without a buffer. */
 export function exportPayloadItems(db: Db, items: Raw[], rows: Raw[]): Raw[] {
   return items.map(item => {
     if (item.pay != null && String(item.pay).trim() !== '') return { ...item };
     const base = db.flight(Number(item.id)) ?? db.flights.find(f => digits(f.flt) === digits(item.flt));
     const flight = { ...base, ...item, flt: item.flt || base?.flt };
     const est = omniPayload(rows, flight);
-    return { ...item, pay: est === null ? 'CHECK' : String(est + 1000) };
+    return { ...item, pay: est === null ? 'CHECK' : String(est) };
   });
 }
