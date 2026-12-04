@@ -2829,13 +2829,23 @@ function ftRender(){
   const customCodes = new Set(parse(customBook).map(row => row[0]));
   $("#afBook").value = localStorage.getItem("aftn.book.replaced") === "1" && savedBook !== null ? savedBook : customBook ? customBook + "\\n" + suppliedBook.split(/\\r?\\n/).filter(line => !customCodes.has(line.split(/\\s+/)[0])).join("\\n") : suppliedBook;`)
     .replace(/<textarea id="afBook"[^>]*><\/textarea>/, `<textarea id="afBook" hidden></textarea><div class="af-book-scroll"><table id="afBookTable" aria-label="Danh bạ AFTN"><colgroup><col class="af-code-col"><col></colgroup><thead><tr><th>CODE</th><th>ĐỊA CHỈ AFTN</th></tr></thead><tbody id="afBookRows"></tbody></table></div>`)
-    .replace('<div style="font-size:12px;opacity:.8">Dán từ Excel 2 cột (CODE + địa chỉ). Tự lưu trên máy này.</div>', `<div class="af-paste-area"><label for="afBookPaste">DÁN DANH BẠ MỚI</label><textarea id="afBookPaste" spellcheck="false" aria-label="Dán danh bạ AFTN mới" placeholder="CODE&#9;ĐỊA CHỈ AFTN"></textarea><div id="afBookPasteStatus" role="status"></div></div>`)
+    .replace('<div style="font-size:12px;opacity:.8">Dán từ Excel 2 cột (CODE + địa chỉ). Tự lưu trên máy này.</div>', `<div class="af-add-area"><label for="afAddCode">THÊM DÒNG (nhập tay)</label><div class="af-add-row"><input id="afAddCode" maxlength="8" spellcheck="false" autocomplete="off" aria-label="CODE mới" placeholder="CODE"><input id="afAddAddr" spellcheck="false" autocomplete="off" aria-label="Địa chỉ AFTN mới" placeholder="/CN=…/OU=…/O=…/PRMD=…/ADMD=ICAO/C=XX/"><button type="button" class="btn small" id="afAddBtn">＋ Thêm dòng</button></div><div id="afAddStatus" role="status"></div></div><div class="af-paste-area"><label for="afBookPaste">DÁN DANH BẠ MỚI (thay toàn bộ)</label><textarea id="afBookPaste" spellcheck="false" aria-label="Dán danh bạ AFTN mới" placeholder="CODE&#9;ĐỊA CHỈ AFTN"></textarea><div id="afBookPasteStatus" role="status"></div></div>`)
     .replace('<label>File FPL (chọn thư mục hoặc nhiều file)<br>', '<label hidden>')
     .replace('<div><b>Nội dung FPL tìm được</b>', '<div hidden>')
     .replace('</body>', `<style>
       #afBook[hidden],#afDef[hidden]{display:none!important}
       .af-default-scroll{max-height:260px;overflow:auto;border:1px solid var(--x-line);background:var(--x-card)}
       .af-book-scroll{height:420px;overflow:auto;border:1px solid var(--x-line);background:var(--x-card)}
+      .af-add-area{margin-top:10px;color:var(--x-ink)}
+      .af-add-area label{display:block;font-weight:700;margin-bottom:6px}
+      .af-add-row{display:grid;grid-template-columns:116px minmax(0,1fr) auto;gap:8px;align-items:center}
+      .af-add-row input{box-sizing:border-box;width:100%;height:34px;padding:4px 8px;font-family:var(--x-mono);font-size:13px;border:1px solid var(--x-line);border-radius:6px;background:var(--x-card)!important;color:var(--x-ink)!important}
+      .af-add-row input:focus{outline:2px solid var(--x-red);outline-offset:-1px}
+      #afAddCode{text-transform:uppercase}
+      #afAddBtn{height:34px;white-space:nowrap;font-weight:700}
+      #afAddStatus{min-height:20px;font-size:13px;margin-top:4px;color:#16a34a;font-weight:600}
+      #afAddStatus.bad{color:#c00}
+      #afBookTable tr.af-row-new td{background:color-mix(in srgb,#16a34a 18%,var(--x-card))!important}
       .af-paste-area{margin-top:10px;color:var(--x-ink)}
       .af-paste-area label{display:block;font-weight:700;margin-bottom:6px}
       #afBookPaste{width:100%;height:100px;resize:vertical;font-family:var(--x-mono);border:1px solid var(--x-line);background:var(--x-card)!important;color:var(--x-ink)!important;-webkit-text-fill-color:var(--x-ink)!important}
@@ -3584,7 +3594,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.68')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.69')
+    // V 8.69: AFTN Address có ô "Thêm dòng" nhập tay CODE + địa chỉ; ô dán báo rõ dòng nào lỗi.
     // V 8.68: NOTAM vùng hạn chế/bắn ngoài khung giờ D) hoặc B–C lúc tàu qua không còn báo "có ảnh hưởng".
     // V 8.67: OFP còn in tổ bay cũ → ô CREW báo ≠ Lệch OFP, số CFP nháy đỏ để xuất REQ.
     // V 8.66: Briefing loại sân đi khỏi Enroute Alternate; TAF và NOTAM sân đi giữ trong Dept. APT.
