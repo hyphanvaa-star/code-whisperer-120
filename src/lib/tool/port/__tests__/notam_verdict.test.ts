@@ -73,11 +73,16 @@ describe("Original NOTAM verdict parity", () => {
       expect(section(v, "area")?.hit).toBe(false);
     }
   });
-  it("area must cut route within 0.05 NM; ETA/D filters do not hide route cuts in original summary", () => {
+  it("area must cut route within 0.05 NM and be active when the aircraft passes", () => {
     expect(hitCutsArea({ ...hit, dist_nm: 0.06 })).toBe(false);
-    const v = verdictOf([], flight, [{ ...hit, eta_ok: false, d_ok: false }, hit]);
+    const v = verdictOf([], flight, [hit]);
     expect(v.status).toBe("risk");
     expect(section(v, "area")?.groups?.[0].rows).toHaveLength(1);
+    // A4610/26: D) DAILY 0000-0330, aircraft crosses at 13:10Z → cut geometry but not affected.
+    const off = verdictOf([], flight, [{ ...hit, eta_ok: false, d_ok: false }]);
+    expect(section(off, "area")?.hit).toBe(false);
+    expect(off.status).not.toBe("risk");
+    expect(section(verdictOf([], flight, [{ ...hit, eta_ok: false }]), "area")?.hit).toBe(false);
     expect(hitOnRoute({ ...hit, dist_nm: 10 })).toBe(true);
     expect(hitOnRoute({ ...hit, dist_nm: 10.01 })).toBe(false);
   });

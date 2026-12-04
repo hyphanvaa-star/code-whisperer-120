@@ -3584,7 +3584,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.67')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.68')
+    // V 8.68: NOTAM vùng hạn chế/bắn ngoài khung giờ D) hoặc B–C lúc tàu qua không còn báo "có ảnh hưởng".
     // V 8.67: OFP còn in tổ bay cũ → ô CREW báo ≠ Lệch OFP, số CFP nháy đỏ để xuất REQ.
     // V 8.66: Briefing loại sân đi khỏi Enroute Alternate; TAF và NOTAM sân đi giữ trong Dept. APT.
     // V 8.64: máy quét ngầm vẫn chạy khi bảng trống; dropdown luôn hiện tên DSP đang chọn dù tạm bị khóa.
@@ -3823,6 +3824,9 @@ header#mdRoom .filt-actions #btnAims{overflow:visible !important}
 </style><script>${aimsCrewlistScript}</script></body>`)
     .replace('      sid_star_hit_names: n.sid_star_hit_names\n    }))', '      sid_star_hit_names: n.sid_star_hit_names,\n      sup_geoms: n.sup_geoms\n    }))')
     .replace('if(as && as.level === "NO IMPACT" && critIds.has(ident)){', 'if(as && as.level === "NO IMPACT" && critIds.has(ident) && !/Lịch D\\)|Ngoài khung giờ|B–C ngoài cửa sổ|B–C không giao/.test((as.reasons || []).join(" "))){')
+    // V 8.68: vùng hạn chế/bắn chỉ tính "có ảnh hưởng" khi tàu qua đúng khung giờ B–C và lịch D).
+    .replace('      if(nmHitCutsArea(hit)){', '      if(nmHitCutsArea(hit) && nmHitTimeOk(hit)){')
+    .replace('      if(tags.indexOf("restrict") >= 0 || tags.indexOf("fire") >= 0) put(buckets.area, hit, cs);', '      if(nmHitTimeOk(hit) && (tags.indexOf("restrict") >= 0 || tags.indexOf("fire") >= 0)) put(buckets.area, hit, cs);')
     .replace('    if(h.impact === "ref") continue;\n    if(h.kind === "FIR"', '    if(h.impact === "ref") continue;\n    if(!nmHitTimeOk(h)) continue;\n    if(h.kind === "FIR"')
     .replace('  const n = (place.notams || []).filter(x => nmMatchItem(x, q)).length;', '  const n = (place.notams_src || [...(place.notams || []), ...(place.dropped || [])]).filter(x => nmMatchItem(x, q)).length;')
     .replace('    nmPick = place.code;\n    nmShowDropped = false;', '    nmPick = place.code;\n    window.nmOvGroup = "";\n    nmShowDropped = false;')

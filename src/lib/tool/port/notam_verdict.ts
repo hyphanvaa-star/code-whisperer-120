@@ -405,7 +405,8 @@ export function verdictOf(
       area: str(h.area),
       tags,
     };
-    if (hitCutsArea(h) && tags.some((t) => ["restrict", "fire"].includes(t))) area.push(r);
+    // A cut only counts while the area is active at the pass time (B–C and D) schedule).
+    if (hitCutsArea(h) && h.eta_ok !== false && h.d_ok !== false && tags.some((t) => ["restrict", "fire"].includes(t))) area.push(r);
     if (hitOnRoute(h) && liveHit(h) && tags.includes("route") && awySegmentAffects(h, points, chart))
       route.push(r);
   }
