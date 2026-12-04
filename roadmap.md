@@ -409,3 +409,6 @@
 - [x] V 8.56: Sohee AI chat dán/kéo-thả/chọn ảnh và đọc ảnh (tối đa 4 ảnh mỗi tin). Chưa publish.
 - [x] V 8.57: bảng Flight Planning thiết kế lại (đầu bảng sáng có vạch đỏ, kẻ ngang + ngăn nhóm cột, nhãn bo tròn, ô tick mới, dòng trống để trắng); xem thử sáng / Đen / Sakura đạt. Chưa publish.
 - [x] V 8.58: AviWeb mở lại cho mọi tài khoản (không chỉ Admin). Chưa publish.
+
+- [x] V 8.65: Airport Info — đã nhập 136 sân; 24 test đạt, thử Admin nhập/sửa/khôi phục và Dispatcher chỉ xem, chặn bản cũ/xung đột; màn hình lớn/nhỏ, sáng/night/tint đạt. Chưa publish.
+- [x] Giải thích credit thiết lập Airport Info: tính theo khối lượng làm, không báo mức ước lượng thiếu căn cứ.

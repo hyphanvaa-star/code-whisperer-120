@@ -25,6 +25,8 @@ const AGENT_UPDATE_JS = agentUpdateScript.replaceAll('export function', 'functio
 import specialRulesScript from '@/lib/special-rules.js?raw';
 import stormToolbarScript from '@/tool/storm-toolbar.js?raw';
 import databaseTabScript from '@/tool/database-tab.js?raw';
+import airportInfoScript from '@/tool/airport-info.js?raw';
+import airportInfoCss from '@/tool/airport-info.css?raw';
 import dbAccessScript from '@/tool/db-access.js?raw';
 import taxiImportScript from '@/tool/taxi-import.js?raw';
 import costMailScript from '@/tool/cost-mail.js?raw';
@@ -3582,7 +3584,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.64')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.65')
     // V 8.64: máy quét ngầm vẫn chạy khi bảng trống; dropdown luôn hiện tên DSP đang chọn dù tạm bị khóa.
     // V 8.63: REQ tự lấy PLD Omni giữ nguyên EST, không cộng thêm 1000 kg; PAY nhập tay giữ nguyên.
     // V 8.60: tab đang chọn giữ chữ và biểu tượng tương phản với màu nền ở mọi bảng màu/night mode.
@@ -4050,6 +4052,8 @@ function paintExtra(td, f){`)
   cached = patchPibwxAttachStatePage(cached);
   cached = patchAviwebPausePage(cached);
   cached = patchThemeRestorePage(cached);
+  cached = cached.replace('</head>', () => `<style>${airportInfoCss}</style></head>`)
+    .replace('</body>', () => `<script>${airportInfoScript}</script></body>`);
   return cached;
 }
 

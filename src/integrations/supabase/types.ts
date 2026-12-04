@@ -22,6 +22,7 @@ export type Database = {
           id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -38,24 +39,77 @@ export type Database = {
         }
         Relationships: []
       }
+      airport_profiles: {
+        Row: {
+          airport_name: string
+          arff: string
+          capture_date: string
+          country: string
+          fir: string
+          has_runways: boolean
+          iata: string
+          icao: string
+          longest_runway_m: number | null
+          overrides: NonNullable<Json>
+          profile: NonNullable<Json>
+          revision: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          airport_name?: string
+          arff?: string
+          capture_date: string
+          country?: string
+          fir?: string
+          has_runways?: boolean
+          iata?: string
+          icao: string
+          longest_runway_m?: number | null
+          overrides?: NonNullable<Json>
+          profile?: NonNullable<Json>
+          revision?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          airport_name?: string
+          arff?: string
+          capture_date?: string
+          country?: string
+          fir?: string
+          has_runways?: boolean
+          iata?: string
+          icao?: string
+          longest_runway_m?: number | null
+          overrides?: NonNullable<Json>
+          profile?: NonNullable<Json>
+          revision?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -67,6 +121,7 @@ export type Database = {
           room_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -98,6 +153,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -129,6 +185,7 @@ export type Database = {
           kind: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -153,6 +210,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cookies?: string
           id?: number
@@ -167,7 +225,7 @@ export type Database = {
       }
       handovers: {
         Row: {
-          flights: Json
+          flights: NonNullable<Json>
           from_dsp: string
           id: string
           shift: string
@@ -176,8 +234,9 @@ export type Database = {
           updated_at: string
           updated_by: string
         }
+        ComputedFields: never
         Insert: {
-          flights?: Json
+          flights?: NonNullable<Json>
           from_dsp?: string
           id?: string
           shift: string
@@ -187,7 +246,7 @@ export type Database = {
           updated_by?: string
         }
         Update: {
-          flights?: Json
+          flights?: NonNullable<Json>
           from_dsp?: string
           id?: string
           shift?: string
@@ -201,19 +260,20 @@ export type Database = {
       khb_workspaces: {
         Row: {
           revision: number
-          state: Json
+          state: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           revision?: number
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           revision?: number
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -226,6 +286,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           exp?: string | null
           token?: string
@@ -246,16 +307,17 @@ export type Database = {
           done_at: string | null
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           result: Json | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done_at?: string | null
           id?: string
           kind: string
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           status?: string
         }
@@ -264,7 +326,7 @@ export type Database = {
           done_at?: string | null
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           status?: string
         }
@@ -276,16 +338,17 @@ export type Database = {
           done_at: string | null
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           result: Json | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done_at?: string | null
           id?: string
           kind: string
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           status?: string
         }
@@ -294,7 +357,7 @@ export type Database = {
           done_at?: string | null
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           status?: string
         }
@@ -310,6 +373,7 @@ export type Database = {
           last_seen_at: string | null
           original_username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -333,21 +397,22 @@ export type Database = {
       user_credentials: {
         Row: {
           aims_cookies: string
-          data: Json
+          data: NonNullable<Json>
           fb_cookies: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aims_cookies?: string
-          data?: Json
+          data?: NonNullable<Json>
           fb_cookies?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           aims_cookies?: string
-          data?: Json
+          data?: NonNullable<Json>
           fb_cookies?: string
           updated_at?: string
           user_id?: string
@@ -361,6 +426,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -387,12 +453,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      save_airport_profiles: { Args: { _rows: Json }; Returns: Json }
       save_khb_workspace: {
         Args: { _expected_revision: number; _state: Json }
         Returns: Json
       }
       tool_file_owners: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           name: string
           owner_id: string
