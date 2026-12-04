@@ -3826,7 +3826,6 @@ header#mdRoom .filt-actions #btnAims{overflow:visible !important}
     .replace('if(as && as.level === "NO IMPACT" && critIds.has(ident)){', 'if(as && as.level === "NO IMPACT" && critIds.has(ident) && !/Lịch D\\)|Ngoài khung giờ|B–C ngoài cửa sổ|B–C không giao/.test((as.reasons || []).join(" "))){')
     // V 8.68: vùng hạn chế/bắn chỉ tính "có ảnh hưởng" khi tàu qua đúng khung giờ B–C và lịch D).
     .replace('      if(nmHitCutsArea(hit)){', '      if(nmHitCutsArea(hit) && nmHitTimeOk(hit)){')
-    .replace('      if(tags.indexOf("restrict") >= 0 || tags.indexOf("fire") >= 0) put(buckets.area, hit, cs);', '      if(nmHitTimeOk(hit) && (tags.indexOf("restrict") >= 0 || tags.indexOf("fire") >= 0)) put(buckets.area, hit, cs);')
     .replace('    if(h.impact === "ref") continue;\n    if(h.kind === "FIR"', '    if(h.impact === "ref") continue;\n    if(!nmHitTimeOk(h)) continue;\n    if(h.kind === "FIR"')
     .replace('  const n = (place.notams || []).filter(x => nmMatchItem(x, q)).length;', '  const n = (place.notams_src || [...(place.notams || []), ...(place.dropped || [])]).filter(x => nmMatchItem(x, q)).length;')
     .replace('    nmPick = place.code;\n    nmShowDropped = false;', '    nmPick = place.code;\n    window.nmOvGroup = "";\n    nmShowDropped = false;')
