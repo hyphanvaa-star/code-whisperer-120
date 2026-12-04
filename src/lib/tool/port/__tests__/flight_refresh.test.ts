@@ -116,6 +116,30 @@ describe("header DSP list background refresh", () => {
   });
 });
 
+describe("new-flight watch on an empty board", () => {
+  it("polls FliteBrief and loads a newly released flight without a manual refresh", async () => {
+    const src = page.slice(page.indexOf("async function nfTick(){"), page.indexOf("function nfToast(", page.indexOf("async function nfTick(){")));
+    const reloads: unknown[][] = [];
+    const notices: string[] = [];
+    let reads = 0;
+    const context = {
+      flights: [] as { id: number }[], nfBusy: false, nfLastAt: 0,
+      document: { hidden: false, querySelector: () => null },
+      Date, Set, setTimeout: (fn: () => void) => { fn(); return 0; },
+      qs: () => "refresh=1",
+      fetch: async () => { reads++; return response([{ id: 852, callsign: "VJC852" }]); },
+      loadFlights: async (...args: unknown[]) => { reloads.push(args); },
+      loadDispatchers: async () => {}, nfRefreshDropdowns: async () => {},
+      nfToast: (message: string) => notices.push(message),
+    };
+    const tick = runInNewContext(src + "\nnfTick", context) as () => Promise<void>;
+    await tick();
+    expect(reads).toBe(1);
+    expect(reloads).toEqual([[true, true]]);
+    expect(notices[0]).toContain("VJC852");
+  });
+});
+
 describe("board reload when FliteBrief recomputes a flight that keeps its id", () => {
   const base = { id: 394, callsign: "VJC394", std: "2026-11-29T03:00:00Z", reg: "VN-A528", plan_no: "51", ops_phase: "ground", ofp_ack: true };
   it("the 20-second cycle uses the change check", () => {

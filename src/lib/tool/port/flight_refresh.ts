@@ -64,6 +64,9 @@ function keepFlightSelection(sel, value, previous){
   sel.value = value;
 }
 `)
+    // An empty board is exactly when the watch must keep polling: newly released flights
+    // otherwise remain invisible until the dispatcher manually refreshes the page.
+    .replace('  if(nfBusy || !flights.length || Date.now() - nfLastAt < gap) return;', '  if(nfBusy || Date.now() - nfLastAt < gap) return;')
     // A recomputed OFP / new aircraft / new time keeps the sector id: reload the board for those too.
     .replace('    const gone = d.flights.length !== flights.length || added.length;', '    const gone = d.flights.length !== flights.length || added.length || flightBoardChanged(flights, d.flights, nfSeenSig).length;')
     // A detected change must not be re-read from a different worker's stale cache.
