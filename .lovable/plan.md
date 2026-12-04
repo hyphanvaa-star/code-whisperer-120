@@ -1,72 +1,40 @@
-# Thông tin sân bay (RWY, ARFF/RFFS…) lấy từ ForeFlight vào mục Database
+# Thẻ "Airport Info" trong mục Database (nhập từ ForeFlight)
 
-## Điều đã kiểm tra
+## Kết quả đọc file ZSPD anh gửi
+File dán từ ForeFlight đọc được đầy đủ và có cấu trúc ổn định, đủ để web tự chuyển thành dữ liệu:
 
-- Gói anh gửi không chứa dữ liệu sân bay: chỉ có khung thiết kế và một mẫu ZSPD chưa đầy đủ (một đầu đường băng 16L, ARFF 10, thiếu ASDA/LDA). Bộ kết nối trong gói đang để ở trạng thái khóa, chưa có địa chỉ hay cách đăng nhập nào.
-- Tài liệu trong gói ghi rõ: chưa xác minh ForeFlight có cho tải dữ liệu sân bay qua kết nối chính thức; phần đã thấy chỉ có nhóm "Custom Airport". Tôi tra tài liệu công khai của ForeFlight cũng chưa thấy trang nào xác nhận có đường lấy RWY/ARFF.
-- Web hiện chưa có kết nối ForeFlight nào và chưa có khóa ForeFlight nào được lưu.
-- Mục Database đã có danh mục dạng thẻ (Cost Index, Taxi fuel, PCR, AIP SUP…), nên thêm một thẻ mới là phù hợp.
+- Thông tin chung: tên, thành phố/quốc gia, FIR (ZSHA), toạ độ, độ lệch từ, độ cao sân 11 ft, Transition Altitude 9850 ft, ARFF 10, Airport of Entry, Slots, Fuel, Customs, múi giờ.
+- 4 đường băng, 8 đầu: 16L/34R, 16R/34L, 17L/35R, 17R/35L — dài × rộng, mặt phủ, hướng từ, PAPI, đèn tiếp cận, đèn lề, độ cao điểm chạm, PCN/PCR, TORA/TODA/LDA/ASDA.
+- Operational Info: giờ hoạt động (H24), ghi chú Customs; FBO và số điện thoại.
+- Phần Procedures trong file chỉ là biểu tượng, không có chữ → không lấy được. Contacts/Remarks của ZSPD trống.
+- NOTAM và METAR/TAF trong file thay đổi từng giờ → không lưu, web đã có nguồn riêng.
 
-Vì vậy "lấy sẵn từ ForeFlight" làm được hay không phụ thuộc vào bước 1 dưới đây.
+## Sẽ làm gì
+1. Thêm thẻ **Airport Info** vào mục Database, cạnh CI / Taxi Fuel / PCR / AIP SUP.
+2. Trong thẻ có nút **Nhập từ ForeFlight**: dán nội dung Airport Page hoặc chọn một/nhiều file .txt (mỗi file một sân). Web tự đọc, hiện bảng **xem trước** rồi mới Lưu.
+3. Danh sách sân đã nhập: ô tìm theo ICAO/tên, mỗi sân một dòng tóm tắt (ICAO, tên, FIR, ARFF, đường băng dài nhất, ngày cập nhật).
+4. Bấm vào một sân mở bảng chi tiết: khối thông tin chung + bảng đường băng (mỗi đầu một dòng: hướng, TORA/TODA/LDA/ASDA, PCR, PAPI, đèn) + giờ hoạt động/ghi chú/FBO.
+5. Nhập lại một sân đã có thì bản xem trước tô rõ ô nào thay đổi so với bản cũ, rồi ghi đè khi Lưu. Có nút xoá từng sân.
+6. Quyền: giống CI/Taxi Fuel/PCR — Admin nhập và sửa, Dispatcher chỉ xem.
+7. Tăng nhãn phiên bản lên V 8.65.
 
-## Bước 1 — Xác minh đường lấy dữ liệu chính thức (làm trước, chưa đụng tới web)
-
-1. Anh (tài khoản Administrator trên ForeFlight Dispatch) vào Tools → API Console → Generate API Key, rồi lưu khóa vào phần Secrets của project (không dán vào chat).
-2. Tôi dùng khóa đó gọi thử phần tài liệu kết nối của ForeFlight và một sân mẫu (ZSPD), đối chiếu với ba ảnh anh gửi: có trả RWY, TORA/TODA/ASDA/LDA, PCR, ARFF hay không.
-3. Báo lại cho anh kết quả thật: lấy được những trường nào, thiếu trường nào.
-
-Kết quả bước 1 quyết định nhánh:
-
-```text
-Kết nối chính thức trả đủ dữ liệu sân bay
-        -> Nhánh A: web tự lấy từ ForeFlight
-Kết nối chính thức không có dữ liệu sân bay
-        -> Nhánh B: Admin dán nội dung Airport Page, web tự tách
-```
-
-## Bước 2 — Mục "Airport Info" trong Database (chung cho cả hai nhánh)
-
-- Thêm thẻ "Airport Info" vào danh mục Database, giữ nguyên các thẻ cũ.
-- Ô tìm theo ICAO / IATA / tên sân / thành phố.
-- Trang một sân gồm:
-  - Tổng quan: tên, ICAO/IATA, thành phố, quốc gia, toạ độ, độ cao sân, FIR, múi giờ, Transition Altitude, ARFF/RFFS, Airport of Entry, Slots, Fuel.
-  - Đường băng: tên, dài × rộng, bề mặt, PCN/PCR.
-  - Từng đầu đường băng: hướng từ, TORA, TODA, ASDA, LDA, PAPI, đèn tiếp cận, đèn lề, độ cao điểm chạm, ngưỡng dịch chuyển.
-  - Thông tin khai thác, liên hệ, ghi chú (nếu nguồn có).
-  - Dòng nguồn: "ForeFlight · cập nhật lúc … · bởi …".
-- Trường nào ForeFlight không có thì hiện "Not available", không điền 0 và không tự suy ra từ đầu băng kia.
-- Đơn vị ghi rõ (m, ft, độ).
-- Quyền: Dispatcher chỉ xem; Admin mới được nạp/cập nhật (giống Cost Index, Taxi fuel, PCR).
-
-## Bước 3A — Nếu ForeFlight cấp dữ liệu qua kết nối chính thức
-
-- Nút "Lấy từ ForeFlight" trên trang sân: gõ ICAO, web lấy về, cho xem trước phần thay đổi so với bản đang lưu rồi Admin bấm Lưu.
-- Nút "Cập nhật các sân trong mạng bay": lấy lần lượt các sân đang có trong Crewlist/bảng PCR, có thanh tiến độ; sân lỗi được liệt kê riêng, không ghi đè bản cũ.
-- Không chạy ngầm theo lịch; chỉ chạy khi Admin bấm (giống cách dùng AviWeb hiện nay).
-
-## Bước 3B — Nếu ForeFlight không cấp dữ liệu sân bay qua kết nối
-
-- Admin mở Airport Page trên ForeFlight, chọn toàn bộ trang, copy và dán vào ô "Dán từ ForeFlight"; web tự tách thành các ô ở Bước 2, cho xem trước rồi Lưu.
-- Cần anh gửi một bản dán thật của một sân để tôi viết bộ tách cho đúng.
-- Tôi không lên kế hoạch cho việc tự động mở và quét trang ForeFlight bằng tài khoản đăng nhập của anh: chính gói anh gửi cấm cách này và nó có thể vi phạm điều khoản sử dụng của ForeFlight. Nếu công ty có văn bản ForeFlight cho phép thì báo tôi để tính lại.
-
-## Kiểm tra
-
-- Thử với ZSPD: số hiển thị phải khớp ba ảnh anh gửi (16L/34R 3.800 × 60 m, PCR 980/R/B/W/T, ARFF 10, Transition Altitude 9.850 ft).
-- Kiểm thử tự động cho: trường thiếu giữ trống, không suy ra đầu băng đối diện, Dispatcher không lưu được.
-- Xem trên giao diện sáng / Đen / Sakura.
+## Quy tắc đọc dữ liệu
+- Giá trị ForeFlight ghi "Unknown" được lưu là trống, không tự đoán.
+- Thiếu mã ICAO ở dòng đầu, hoặc không đọc được đường băng nào → báo lỗi, không lưu.
+- Mục nào không có trong file dán (ví dụ chỉ dán Overview) thì giữ nguyên phần cũ của sân đó, không xoá.
+- Bảng PCR hiện có và bảng giới hạn sân không bị thay đổi; thẻ mới chỉ để tra cứu.
 
 ## Chi tiết kỹ thuật
+- Bộ đọc thuần `src/lib/tool/port/airport_info.ts` (browser-safe): tách theo tiêu đề mục (OVERVIEW/CUSTOMS/NOTAMS/RUNWAYS/WEATHER/FBOS/PROCEDURES/OPERATIONAL INFORMATION/CONTACTS/REMARKS), cặp nhãn–giá trị trên hai dòng, khối đường băng bắt đầu ở "Length & Width", đầu băng nhận theo mẫu `\d{2}[LRC]?`. Bỏ qua khối NOTAMS và WEATHER.
+- Test trong `port/__tests__/airport_info.test.ts` dùng chính file ZSPD làm mẫu: 4 đường băng/8 đầu, ARFF 10, TA 9850, PCR 980/R/B/W/T cho 16L, 17L/35R 4000 m; thêm test "Unknown → trống", thiếu ICAO bị từ chối, nhập thiếu mục giữ dữ liệu cũ.
+- Lưu ở `app_settings` khoá mới `fpl.airport_info` (một bản chung của đội), thêm vào `ADMIN_ONLY_KEYS` trong `store.server.ts`; không cần đổi cấu trúc bảng.
+- Giao diện gắn qua shim `/tool-page` như các thẻ Database khác, không sửa trực tiếp `page.html`; popup nhập chỉ đóng bằng ✕/Esc.
+- Ghi quy tắc vào AGENTS.md và memory sau khi làm xong.
 
-- Lưu trữ: một bảng mới `airport_records` (ICAO làm khóa, IATA, tên, quốc gia, một cột JSON cho đường băng/đầu băng/khai thác, nguồn, thời điểm lấy, người cập nhật) thay cho 14 bảng `gadb_*` trong gói — quy mô vài trăm sân, một bảng đủ và dễ bảo trì. Có GRANT + RLS: dispatcher/admin đọc, chỉ admin ghi, không mở cho khách.
-- Không áp dụng quy trình staging/duyệt batch của gói; thay bằng "xem trước thay đổi rồi Lưu" và giữ bản trước đó trong cùng dòng để hoàn tác một bước.
-- Khóa ForeFlight chỉ nằm trong Secrets phía máy chủ; mọi lệnh gọi qua handler mới `handlers/airportdb.server.ts` có `assertDispatcher`, ghi thì kiểm tra admin phía máy chủ.
-- Giao diện: `src/tool/airport-info-db.js` nạp qua `/tool-page` và thêm một dòng vào danh mục trong `src/tool/database-tab.js`; không sửa trực tiếp `page.html`.
-- Phần tách/chuẩn hóa thuần nằm ở `src/lib/tool/port/airport_record.ts` kèm test trong `port/__tests__/`.
-- Không đụng tới FliteBrief, OpsCore, AIMS, bảng PCR hay dữ liệu đường băng dùng cho NOTAM.
-- Tăng nhãn phiên bản (V 8.65) khi triển khai; chưa publish cho tới khi anh yêu cầu.
+## Giới hạn cần biết
+- ForeFlight không cho xuất hàng loạt, nên mỗi sân phải dán/tải một lần; dữ liệu không tự cập nhật khi ForeFlight đổi — thẻ sẽ hiện ngày nhập để biết bản nào cũ.
 
-## Ý tưởng tuỳ chọn (không làm nếu anh không yêu cầu)
-
-- Hiện ARFF và chiều dài đường băng ngay khi rê chuột vào ô sân bay ở Flight Planning.
-- Cảnh báo khi bản ghi sân đã quá 28 ngày (một chu kỳ AIRAC) chưa cập nhật.
+## Ý tưởng tuỳ chọn (chưa làm trong lần này)
+- Hiện ARFF và đường băng dài nhất trong bảng hover sân bay ở Flight Planning.
+- Cảnh báo khi PCR ForeFlight khác bảng PCR đang cấu hình.
+- Đối chiếu RWY CLOSED trong NOTAM với đường băng còn lại của sân.
