@@ -19,7 +19,7 @@
     card.innerHTML='<span class="dbx-ic">🛬</span><span class="dbx-t">Airport Info</span><span class="dbx-d">RWY · RFFS / ARFF · Operational Info</span><span class="dbx-go">Mở bảng →</span>';
     grid.appendChild(card);
     var dialog=document.createElement('dialog');dialog.id='apDialog';dialog.className='ap-dialog';dialog.setAttribute('aria-label','Airport Info');
-    dialog.innerHTML='<header class="ap-head"><div><h2 id="apTitle">Airport Info</h2><p id="apSubtitle">Airport reference · ForeFlight</p></div><button type="button" class="btn small" id="apClose" aria-label="Đóng Airport Info">✕</button></header><div class="ap-body"><div id="apMsg" class="ap-message" role="status"></div><div id="apContent"></div></div>';
+    dialog.innerHTML='<div class="ap-head"><div><h2 id="apTitle">Airport Info</h2><p id="apSubtitle">Airport reference · ForeFlight</p></div><button type="button" class="btn small" id="apClose" aria-label="Đóng Airport Info">✕</button></div><div class="ap-body"><div id="apMsg" class="ap-message" role="status"></div><div id="apContent"></div></div>';
     document.body.appendChild(dialog);$('apClose').onclick=function(){dialog.close();detailSequence++;sequence++;file=null;preview=[];};
     dialog.addEventListener('cancel',function(){detailSequence++;sequence++;file=null;preview=[];});
   }
