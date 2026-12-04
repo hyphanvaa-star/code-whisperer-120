@@ -73,7 +73,10 @@ html:is(.tint,.night) :is(.detail-tabs,.sheet-head,.lim-title,.ftconv-h,.fpl-lea
   background:var(--theme-paper) !important;color:var(--theme-ink) !important;border-color:var(--theme-line) !important;
 }
 html:is(.tint,.night) :is(.aside-head .mode,.modes .mode){background:var(--theme-chip) !important;color:var(--theme-on-paper) !important}
-html:is(.tint,.night) :is(.aside-head .mode.on,.modes .mode.on){background:var(--theme-accent) !important;color:var(--theme-accent-ink) !important}
+html:is(.tint,.night) :is(.aside-head .mode.on,.modes .mode.on){background:var(--theme-accent) !important;color:var(--theme-accent-ink) !important;-webkit-text-fill-color:var(--theme-accent-ink) !important}
+html:is(.tint,.night) :is(.aside-head .mode.on,.modes .mode.on) *:not(.mode-bang):not(.mode-bang *){color:var(--theme-accent-ink) !important;-webkit-text-fill-color:var(--theme-accent-ink) !important}
+html:is(.tint,.night) :is(.aside-head .mode.on,.modes .mode.on)::before{background:var(--theme-accent-ink) !important}
+html:is(.tint,.night) :is(.aside-head .mode.on,.modes .mode.on) :is(svg,svg *){stroke:var(--theme-accent-ink) !important}
 header#mdRoom .ops-header-brand{--x-red:var(--ops-brand-red);--x-yel:var(--ops-brand-gold)}
 header#mdRoom .ops-hud{background:var(--ops-brand-gold) !important}
 header#mdRoom .ops-hud::before{background:var(--ops-brand-red) !important}
