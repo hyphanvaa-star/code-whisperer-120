@@ -2590,7 +2590,7 @@ async function page(): Promise<string> {
   const raw = (await import("@/tool/page.html?raw")).default as string;
   cached = patchCmpDspFastPage(patchCmpBatchPage(patchCmpValidationPage(patchKhbCrewSyncPage(patchKhbPayloadPage(patchFlightIdentityPage(patchAccountMemoryPage(patchFlightRefreshPage(raw))))))))
     .replace('</head>', KHB_RESULT_SKIN + KHB_HEADER_SKIN + CMP_HEADER_SKIN + TOOL_HEADER_SKIN + KHB_TABLE_MODERN + TABLE_MODERN + '</head>')
-    .replace('function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");', 'function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");\n  inp.placeholder = "Số chuyến";\n  inp.setAttribute("aria-label", "Số chuyến bay dòng " + (index + 1));')
+    .replace('function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");', 'function ftFltInput(value, index, flight){\n  const inp = document.createElement("input");\n  inp.setAttribute("aria-label", "Số chuyến bay dòng " + (index + 1));')
     .replace('</body>', PLD_HOVER + '</body>')
     // V 6.08: CFP time cell shows OFP STA (UTC) under STD instead of local time.
     .replace(`  if(r.std_excel){
@@ -3582,7 +3582,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.61')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.62')
     // V 8.60: tab đang chọn giữ chữ và biểu tượng tương phản với màu nền ở mọi bảng màu/night mode.
     // V 8.59: CREW hover tách DHD khỏi tổ bay làm việc, báo CAPT trống và lý do khóa gửi FliteBrief khi Excel thiếu cơ trưởng.
     // V 8.58: AviWeb mở lại cho mọi tài khoản dispatcher (công tắc AVIWEB_ADMIN_ONLY = false).
