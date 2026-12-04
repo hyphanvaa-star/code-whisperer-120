@@ -32,4 +32,11 @@ describe('KHB spreadsheet navigation', () => {
     expect(page.match(/function ftRender\(\)\{/g)).toHaveLength(1);
     expect(page).toContain('finally{ try{ ftGridBack(keep); }catch(_e){} }');
   });
+
+  it('background TAF matching no longer forces the caret to the flight-number box', () => {
+    const raw = readFileSync('src/tool/page.html', 'utf8');
+    const steal = 'ftFocusAt = Array.prototype.indexOf.call(tr.parentElement.children, tr)';
+    expect(raw).toContain(steal);
+    expect(patchKhbGridNavPage(raw)).not.toContain(steal);
+  });
 });

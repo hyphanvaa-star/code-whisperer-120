@@ -39,6 +39,10 @@ const GRID_JS = `
 const ftGridStep = ${gridStep.toString()};
 let ftGridQuiet = false;
 let ftGridMouse = null;
+// Set while a cell is being left (click / Tab to somewhere else): a redraw
+// started by that cell's own commit must follow the user, not steal focus.
+let ftGridLeaving = false;
+let ftGridNext = null;
 function ftGridInputs(td){
   if(!td) return [];
   return Array.prototype.filter.call(td.querySelectorAll("input"), function(i){
@@ -80,6 +84,10 @@ function ftGridKeep(){
   const tb = document.getElementById("ftBody");
   const wrap = tb && tb.closest(".tbl-wrap");
   const keep = {wrap: wrap, top: wrap ? wrap.scrollTop : 0, left: wrap ? wrap.scrollLeft : 0, forced: ftFocusAt >= 0, r: -1};
+  if(ftGridLeaving){
+    if(ftGridNext){ keep.r = ftGridNext.r; keep.c = ftGridNext.c; keep.i = ftGridNext.i; keep.next = true; }
+    return keep;
+  }
   const a = document.activeElement;
   const at = ftGridCell(a);
   if(at){
@@ -98,6 +106,8 @@ function ftGridBack(keep){
   const row = tb && tb.children[keep.r];
   const el = row ? ftGridInputs(row.cells[keep.c])[keep.i] : null;
   if(!el) return;
+  // The cell the user clicked / tabbed into was rebuilt: enter it normally.
+  if(keep.next){ el.focus({preventScroll: true}); return; }
   ftGridQuiet = true;
   try{
     // Put back text still being typed only when the cell underneath is the one
@@ -116,6 +126,15 @@ document.addEventListener("focusin", function(ev){
   t.__ftV0 = t.value;
   if(ftGridMouse !== t) t.select();
 }, true);
+document.addEventListener("blur", function(ev){
+  if(!ftGridCell(ev.target)) return;
+  ftGridLeaving = true;
+  const to = ev.relatedTarget;
+  const at = ftGridCell(to);
+  ftGridNext = at ? {r: at.tr.sectionRowIndex, c: at.td.cellIndex, i: Math.max(0, ftGridInputs(at.td).indexOf(to))} : null;
+  setTimeout(function(){ ftGridLeaving = false; ftGridNext = null; }, 0);
+}, true);
+document.addEventListener("focusout", function(){ ftGridLeaving = false; ftGridNext = null; }, true);
 document.addEventListener("pointerdown", function(ev){
   const t = ev.target;
   ftGridMouse = ftGridCell(t) && document.activeElement !== t ? t : null;
@@ -153,15 +172,22 @@ document.addEventListener("keydown", function(ev){
   ev.stopPropagation();
 }, true);
 function ftRender(){
+  if(ftGridLeaving) ftFocusAt = -1;
   const keep = ftGridKeep();
   try{ return ftRenderCore(); }
   finally{ try{ ftGridBack(keep); }catch(_e){} }
 }
 function ftRenderCore(){`;
 
+// Background TAF matching used to force the caret to the row's first box
+// (the flight number) on its redraw; the redraw wrapper keeps the real cell.
+const TAF_FOCUS_STEAL =
+  '  if(tr && tr.parentElement) ftFocusAt = Array.prototype.indexOf.call(tr.parentElement.children, tr);\n';
+
 /** Must run after every other patch that rewrites the head of ftRender. */
 export function patchKhbGridNavPage(html: string): string {
   return html
+    .replace(TAF_FOCUS_STEAL, '')
     .replace('function ftRender(){', () => GRID_JS)
     .replace('</head>', () => CSS + '</head>');
 }
