@@ -20,10 +20,32 @@ const tafs = Object.fromEntries(["RKPK", "VVTS", "VVCR", "VVCT", "RKPC", "RCTP",
 const sheet = () => buildSheet(flight, ofp, { tafs, aircraft: [{ reg: "VN-A575", defect: "NO ADF1 DATA (INTM)" }], now: new Date("2026-08-31T13:16:00Z") });
 
 describe("Python Briefing parity", () => {
-  it("keeps RALT airports, excludes destination/TALT and empty labelled lines", () => {
-    expect(parseEnrouteAlts(ofp, "VVTS")).toEqual(["RKPK", "RKPC", "RCTP", "RPLC", "VVDN"]);
+  it("keeps RALT airports, excludes departure/destination/TALT and empty labelled lines", () => {
+    expect(parseEnrouteAlts(ofp, "VVTS", "RKPK")).toEqual(["RKPC", "RCTP", "RPLC", "VVDN"]);
     expect(parseEnrouteAlts("ENROUTE ALT =\nEnroute\nRVSM", "VVTS")).toEqual([]);
     expect(parseEnrouteAlts("RALT/RKPC\nRCTP\n REG/VNA575", "VVTS")).toEqual(["RKPC", "RCTP"]);
+  });
+  it.each([
+    "RALT/RKSI RKTU RCTP RPLL VVDN VVTS TALT/RKSI",
+    "ENROUTE ALT = RKSI RKTU RCTP RPLL VVDN VVTS",
+    "ENROUTE ALTN:\nRKSI/0010\nRKTU/0020\nRCTP/0030\nRPLL/0040\nVVDN/0050\nVVTS/0060",
+  ])("excludes RKSI and VVTS from every OFP alternate source: %s", (text) => {
+    expect(parseEnrouteAlts(text, " vvts ", " rksi ")).toEqual(["RKTU", "RCTP", "RPLL", "VVDN"]);
+  });
+  it("keeps departure weather and pins in DEP only, not enroute alternates", async () => {
+    const pins = emptyStore();
+    pins.cloud = [itemFrom({ ident: "A1234/26", code: "RKPK", text: "A1234/26\nE) DEP NOTICE" })];
+    const s = await draftFromFlight(flight, { tafs, fetchPdf: () => new Uint8Array([1]), pdfText: () => ofp, pins });
+    expect(s.enroute_alts).toEqual(["RKPC", "RCTP", "RPLC", "VVDN"]);
+    expect(s.wx[0]?.icaos).toEqual(["RKPK"]);
+    expect(s.wx[0]?.texts).toEqual(["Rx 311100Z TAF RKPK 311100Z 3112/0118 21006KT 9999 SCT030="]);
+    expect(s.wx[3]?.icaos).toEqual(["RKPC", "RCTP", "RPLC", "VVDN"]);
+    expect(s.wx[3]?.texts.join("\n")).not.toContain("RKPK");
+    expect(s.notams[0]).toContain("DEP NOTICE");
+    expect(s.notams[3]).not.toContain("DEP NOTICE");
+    const { extractText } = await import("unpdf");
+    const text = (await extractText(await toPdf(s), { mergePages: true })).text;
+    expect(text.match(/TAF RKPK/g)).toHaveLength(1);
   });
   it("includes cached TAF and tail defects, leaves SIG Wx blank", () => {
     const text = toText(sheet());

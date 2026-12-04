@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.66: Briefing bỏ DEP khỏi Enroute Alternate cho RALT, dòng ENROUTE ALT và khối ENROUTE ALTN; giữ TAF/NOTAM DEP trong Dept. APT. 51 kiểm thử đạt, PDF không lặp TAF sân đi, build OK; chưa publish.
+- [ ] V 8.66: xác nhận Briefing trên chuyến thật JACK — không cấp được phiên JACK; tài khoản thử bị đưa về đăng nhập nên chưa kiểm tra trên chuyến khai thác thật.
 - [x] V 8.55: khôi phục ảnh máy bay và màu thương hiệu ở đầu trang; căn ô lọc/nút, sửa tương phản chữ khi chọn màu/night. Chưa publish.
 - [x] V 8.53: B5069/26 — cảnh báo ổ gà khu vực GA chuyển BRIEFING INFO; không hạ mức đóng sân/RWY, thay đổi minima hoặc hạn chế khác. Chưa publish.
 - [x] V 8.44: B4084/26 PSR COMPLETELY WITHDRAWN chuyển BRIEFING INFO; giữ mức đóng sân/RWY/ATS route, thay đổi minima và lỗi SSR. 370 kiểm thử NOTAM đạt, build OK, bản phục vụ V 8.44; chưa publish.

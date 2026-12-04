@@ -640,8 +640,8 @@ function parseEnrouteAltnBlock(text: string): string[] {
   return uniqIcao(codes);
 }
 
-export function parseEnrouteAlts(text: string, destIcao = ""): string[] {
-  const skip = destIcao ? new Set([destIcao.trim().toUpperCase()]) : undefined;
+export function parseEnrouteAlts(text: string, destIcao = "", depIcao = ""): string[] {
+  const skip = new Set([destIcao, depIcao].map((code) => code.trim().toUpperCase()).filter(Boolean));
   const ralt = uniqIcao(parseRalt(text), skip);
   if (ralt.length) return ralt;
   const labelled = uniqIcao(parseEnrouteAltLine(text), skip);
@@ -660,7 +660,7 @@ export function buildSheet(flight: FlightLike, ofpText: string, opts: BuildSheet
   const dep = toIcao(flight.dep_icao) || toIcao(flight.dep_iata);
   const dest = toIcao(flight.dest_icao) || toIcao(flight.dest_iata);
   const destAlts = destAltsOf(flight);
-  const enroute = parseEnrouteAlts(ofpText || "", dest);
+  const enroute = parseEnrouteAlts(ofpText || "", dest, dep);
   const useReg = formatReg(opts.reg || flight.reg);
   const defects = defectsFor(useReg, opts.aircraft ?? null);
   const tafs = opts.tafs ?? {};
