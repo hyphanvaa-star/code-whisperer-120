@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { AVIWEB_PAUSED, AVIWEB_PAUSED_MESSAGE, AVIWEB_ADMIN_MESSAGE, aviwebPausedReply, isAviwebCall, patchAviwebPausePage } from '../aviweb_pause';
+import { AVIWEB_PAUSED, AVIWEB_ADMIN_ONLY, aviwebAccessDenied, AVIWEB_PAUSED_MESSAGE, AVIWEB_ADMIN_MESSAGE, aviwebPausedReply, isAviwebCall, patchAviwebPausePage } from '../aviweb_pause';
 import type { Ctx } from '../../types';
 
 vi.mock('@/lib/tool/aviweb-plan.server', () => ({ createAviPlan: vi.fn(async () => ({ plan: 'ready' })), executeAviPlan: vi.fn(async () => ({ id: 'sent' })), aviPlanStatus: vi.fn(async () => ({ status: 'done' })) }));
@@ -100,27 +100,24 @@ describe('AviWeb Admin-only access', () => {
     dom.window.close();
   });
 
-  it('server rejects ordinary users on every AviWeb route and direct streamed job', async () => {
+  it('opens AviWeb to every dispatcher while the Admin-only switch and pause still deny when set', () => {
+    expect(AVIWEB_ADMIN_ONLY).toBe(false);
+    expect(aviwebAccessDenied(false)).toBeNull();
+    expect(aviwebAccessDenied(false, true, false)).toEqual({ error: AVIWEB_ADMIN_MESSAGE, forbidden: true });
+    expect(aviwebAccessDenied(true, true, false)).toBeNull();
+    expect(aviwebAccessDenied(true, false, true)).toEqual({ error: AVIWEB_PAUSED_MESSAGE, paused: true });
+  });
+
+  it('server lets ordinary users run every AviWeb route', async () => {
     const { isAdmin } = await import('../../store.server');
     vi.mocked(isAdmin).mockResolvedValue(false);
-    const { routes, jobs } = await import('../../handlers/atc.server');
-    for (const key of ['POST /api/atc/check', 'POST /api/atc/submit', 'POST /api/atc/aviweb/plan', 'POST /api/atc/aviweb/execute', 'GET /api/atc/aviweb/status']) {
+    const { routes } = await import('../../handlers/atc.server');
+    const access = routes['GET /api/atc/aviweb/access']; if (!access) throw new Error('Missing access');
+    expect(await access(ctx())).toEqual({ ok: true, allowed: true });
+    for (const [key, expected] of [['POST /api/atc/aviweb/plan', { plan: 'ready' }], ['POST /api/atc/aviweb/execute', { id: 'sent' }], ['GET /api/atc/aviweb/status', { status: 'done' }], ['POST /api/atc/check', { error: 'chưa có chuyến nào' }], ['POST /api/atc/submit', { error: 'Chưa chọn file ATC.' }]] as const) {
       const handler = routes[key]; if (!handler) throw new Error(key);
-      expect(await handler(ctx())).toEqual({ error: AVIWEB_ADMIN_MESSAGE, forbidden: true });
+      expect(await handler(ctx())).toEqual(expected);
     }
-    for (const name of ['atc_check', 'atc_submit']) {
-      const handler = jobs[name]; if (!handler) throw new Error(name);
-      const seen: Record<string, unknown>[] = [];
-      await handler({ callsigns: ['VJC874'], path: 'atc/a.txt' }, m => { seen.push(m); }, ctx());
-      expect(seen.at(-1)).toMatchObject({ type: 'end', code: 1 });
-      expect(String(seen[0]?.['text'])).toContain(AVIWEB_ADMIN_MESSAGE);
-    }
-    const plans = await import('../../aviweb-plan.server');
-    const pc = await import('../../pcagent.server');
-    expect(plans.createAviPlan).not.toHaveBeenCalled();
-    expect(plans.executeAviPlan).not.toHaveBeenCalled();
-    expect(plans.aviPlanStatus).not.toHaveBeenCalled();
-    expect(pc.enqueue).not.toHaveBeenCalled();
   });
 
   it('server permits Admin plan, execution and status handlers and preserves input validation', async () => {

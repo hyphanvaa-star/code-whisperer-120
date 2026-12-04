@@ -1,8 +1,11 @@
 // Công tắc tạm dừng mọi chức năng AviWeb (browser-safe, dùng chung cho máy chủ và tool-page shim).
-// Global emergency pause; when enabled, access still requires a server-verified Admin role.
+// Global emergency pause plus an optional Admin-only switch; both are enforced on the server.
 
 /** true = dừng Check ATC, Submit FPL và điện DLA/CHG qua AviWeb. AMHS không bị ảnh hưởng. */
 export const AVIWEB_PAUSED: boolean = false;
+
+/** true = chỉ Admin dùng AviWeb; false = mọi tài khoản dispatcher đều dùng được. */
+export const AVIWEB_ADMIN_ONLY: boolean = false;
 
 export const AVIWEB_ADMIN_MESSAGE = 'Chỉ tài khoản Admin được sử dụng AviWeb.';
 
@@ -11,6 +14,13 @@ export const AVIWEB_PAUSED_MESSAGE = 'Chức năng AviWeb đang tạm dừng —
 /** Câu trả lời cho mọi yêu cầu AviWeb khi đang dừng; null khi đang bật. */
 export function aviwebPausedReply(paused: boolean = AVIWEB_PAUSED): { error: string; paused: true } | null {
   return paused ? { error: AVIWEB_PAUSED_MESSAGE, paused: true } : null;
+}
+
+/** Lý do từ chối một tài khoản dùng AviWeb; null khi được phép. */
+export function aviwebAccessDenied(admin: boolean, adminOnly: boolean = AVIWEB_ADMIN_ONLY, paused: boolean = AVIWEB_PAUSED): { error: string; paused: true } | { error: string; forbidden: true } | null {
+  const hold = aviwebPausedReply(paused);
+  if (hold) return hold;
+  return adminOnly && !admin ? { error: AVIWEB_ADMIN_MESSAGE, forbidden: true } : null;
 }
 
 /** Các đường dẫn gọi AviWeb bị chặn khi đang dừng (đọc file ATC, upload, reg-context vẫn chạy). */

@@ -3570,7 +3570,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.57')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.58')
+    // V 8.58: AviWeb mở lại cho mọi tài khoản dispatcher (công tắc AVIWEB_ADMIN_ONLY = false).
     // V 8.57: bảng Flight Planning thiết kế lại — đầu bảng sáng có vạch đỏ, chỉ kẻ ngang + vạch ngăn nhóm cột, nhãn bo tròn, ô tick mới, dòng trống để trắng.
     // V 8.56: Sohee AI chat dán (Ctrl+V)/kéo-thả/chọn ảnh và đọc ảnh; ảnh thu nhỏ trong trình duyệt, máy chủ kiểm tra loại/dung lượng (port/ai_chat_images.ts).
     // V 8.55: khôi phục ảnh máy bay, bảo vệ màu thương hiệu và căn ô lọc/nút theo bảng màu.

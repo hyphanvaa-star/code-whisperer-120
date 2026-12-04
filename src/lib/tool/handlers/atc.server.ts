@@ -10,13 +10,10 @@ import * as ft from "../port/fpl_tool";
 import { loadFlights } from "../core/gantts.server";
 import { selectOperationalFlight, validateOperationalAtc } from "../port/operational_flight";
 import { createAviPlan, executeAviPlan, aviPlanStatus } from '../aviweb-plan.server';
-import { aviwebPausedReply, AVIWEB_ADMIN_MESSAGE } from '../port/aviweb_pause';
+import { aviwebAccessDenied, AVIWEB_ADMIN_ONLY } from '../port/aviweb_pause';
 
 async function aviwebAccessError(ctx: Ctx) {
-  const paused = aviwebPausedReply();
-  if (paused) return paused;
-  if (!(await isAdmin(ctx))) return { error: AVIWEB_ADMIN_MESSAGE, forbidden: true };
-  return null;
+  return aviwebAccessDenied(AVIWEB_ADMIN_ONLY ? await isAdmin(ctx) : true);
 }
 
 const ATC_DIR = "atc";

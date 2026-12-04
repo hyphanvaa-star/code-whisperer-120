@@ -408,3 +408,4 @@
 - [x] V 8.37: OpsCore OOOI/STATUS hiện lại (sortField ScheduledDepartureTime thay departureTime bị HTTP 500); chép tài khoản OpsCore mới sang user chưa có tài khoản riêng. Secret mặc định của đội vẫn là tài khoản cũ (401). Chưa publish.
 - [x] V 8.56: Sohee AI chat dán/kéo-thả/chọn ảnh và đọc ảnh (tối đa 4 ảnh mỗi tin). Chưa publish.
 - [x] V 8.57: bảng Flight Planning thiết kế lại (đầu bảng sáng có vạch đỏ, kẻ ngang + ngăn nhóm cột, nhãn bo tròn, ô tick mới, dòng trống để trắng); xem thử sáng / Đen / Sakura đạt. Chưa publish.
+- [x] V 8.58: AviWeb mở lại cho mọi tài khoản (không chỉ Admin). Chưa publish.
