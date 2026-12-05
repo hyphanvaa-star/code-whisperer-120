@@ -135,13 +135,36 @@
       });
     }else if(tab==='operational'){
       h+='<div class="ap-cards">';['information','customs','fbos','contacts','remarks'].forEach(function(k){h+='<section class="ap-operation"><h3>'+esc(labels[k])+'</h3><div class="ap-text">'+fieldValue('operational.'+k,fields['operational.'+k]||'')+'</div></section>';});h+='</div>';
-    }else h+='<section class="ap-operation"><h3>Procedures</h3><div class="ap-text">'+fieldValue('procedures.list',fields['procedures.list']||'')+'</div></section>';
+    }else h+='<section class="ap-operation ap-procrwy" id="apProcRwy"><h3>SID / STAR ↔ RWY</h3><p class="ap-meta">Đang đọc…</p></section><section class="ap-operation"><h3>Procedures</h3><div class="ap-text">'+fieldValue('procedures.list',fields['procedures.list']||'')+'</div></section>';
     h+='<details class="ap-raw"><summary>Nội dung nguồn · '+esc(day(p.capture_date))+'</summary><p class="ap-meta">Ngày ghi nhận, không phải ngày hiệu lực AIP.</p>';
     Object.keys(p.raw_sections).forEach(function(k){h+='<h4>'+esc(k)+'</h4><pre>'+esc(p.raw_sections[k])+'</pre>';});h+='</details>';
     $('apContent').innerHTML=h;$('apBack').onclick=function(){drawList();loadRows();};
     document.querySelectorAll('#apDialog [data-tab]').forEach(function(b){b.onclick=function(){if(editing){msg('Lưu hoặc hủy thay đổi trước khi chuyển mục.');return;}tab=b.dataset.tab;drawDetail();};});
     if(admin)$('apEdit').onclick=async function(){if(!editing){editing=true;drawDetail();return;}var overrides={},reset=[];document.querySelectorAll('#apDialog [data-edit]').forEach(function(i){if(i.value!==(fields[i.dataset.edit]||''))overrides[i.dataset.edit]=i.value;});document.querySelectorAll('#apDialog [data-reset]:checked').forEach(function(i){reset.push(i.dataset.reset);});this.disabled=true;try{var d=await api('/edit',{icao:p.icao,revision:detail.row.revision,overrides:overrides,reset:reset});if(!d.results.length||d.results[0].status!=='saved')throw new Error('Sân vừa được sửa ở nơi khác. Mở lại để xem bản mới.');var currentTab=tab;await loadDetail(p.icao);tab=currentTab;drawDetail();msg('Đã lưu thay đổi.',true);}catch(e){msg(e);this.disabled=false;}};
     if(editing)$('apCancelEdit').onclick=function(){editing=false;msg('');drawDetail();};
+    if(tab==='procedures')loadProcRwy(p.icao);
+  }
+  /* Which runway a SID/STAR serves: learned from NOTAMs that state it, or entered by Admin. Kept apart from the ForeFlight profile. */
+  async function procRwyApi(path,body){
+    var r=await fetch('/api/proc-rwy'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var d=await r.json(); if(!r.ok || d.error) throw new Error(d.error || 'Không đọc/lưu được bảng SID/STAR ↔ RWY.'); return d;
+  }
+  async function loadProcRwy(icao){
+    var id=detailSequence,d;
+    try{d=await procRwyApi('?icao='+encodeURIComponent(icao));}catch(e){var b=$('apProcRwy');if(b)b.querySelector('.ap-meta').textContent=e.message;return;}
+    var box=$('apProcRwy');if(!box || id!==detailSequence || !detail || detail.effective.icao!==icao)return;
+    var srcName={manual:'Nhập tay',notam:'Học từ NOTAM',chart:'Tên sơ đồ'},srcTone={manual:'info',notam:'ok',chart:'none'};
+    var h='<h3>SID / STAR ↔ RWY<em class="ap-count">'+d.rows.length+'</em></h3><p class="ap-meta">Khi NOTAM đóng hết RWY của một SID/STAR mà OFP của chuyến đang dùng, Check NOTAM sẽ báo cần đổi. Sơ đồ ForeFlight và OFP không ghi RWY cho từng SID/STAR nên bảng này tự học từ NOTAM có ghi rõ'+(d.admin?', hoặc Admin nhập tay bên dưới.':'; Admin có thể nhập tay.')+'</p>';
+    if(d.rows.length){
+      h+='<div class="ap-table-scroll"><table class="ap-list ap-procrwy-list" aria-label="SID/STAR theo RWY"><thead><tr><th>Thủ tục</th><th>Loại</th><th>RWY</th><th>Nguồn</th>'+(d.admin?'<th></th>':'')+'</tr></thead><tbody>';
+      d.rows.forEach(function(r){h+='<tr><td><span class="ap-code">'+esc(r.proc)+'</span></td><td>'+esc(r.kind||'—')+'</td><td>'+r.rwys.map(function(x){return '<span class="ap-pill ap-pill-warn">'+esc(x)+'</span>';}).join(' ')+'</td><td><span class="ap-pill ap-pill-'+srcTone[r.src]+'">'+srcName[r.src]+'</span>'+(r.ref?'<span class="ap-sub">'+esc(r.ref)+'</span>':'')+'</td>'+(d.admin?'<td><button type="button" class="ap-btn" data-procdel="'+esc(r.proc)+'" aria-label="Xóa '+esc(r.proc)+'">Xóa</button></td>':'')+'</tr>';});
+      h+='</tbody></table></div>';
+    }else h+='<div class="ap-empty">Chưa có cặp SID/STAR ↔ RWY nào cho sân này.</div>';
+    if(d.admin)h+='<form class="ap-procrwy-form" id="apProcForm"><input id="apProcName" placeholder="Tên, ví dụ DALAP1A" maxlength="14" aria-label="Tên SID/STAR" required><select id="apProcKind" aria-label="Loại"><option value="SID">SID</option><option value="STAR">STAR</option></select><input id="apProcRwys" placeholder="RWY, ví dụ 25L/R" maxlength="40" aria-label="RWY" required><button type="submit" class="ap-btn ap-primary">Thêm</button></form>';
+    box.innerHTML=h;
+    box.querySelectorAll('[data-procdel]').forEach(function(b){b.onclick=async function(){b.disabled=true;try{await procRwyApi('/delete',{icao:icao,proc:b.dataset.procdel});msg('Đã xóa '+b.dataset.procdel+'.',true);await loadProcRwy(icao);}catch(e){msg(e);b.disabled=false;}};});
+    var form=$('apProcForm');
+    if(form)form.onsubmit=async function(ev){ev.preventDefault();try{await procRwyApi('',{icao:icao,proc:$('apProcName').value,kind:$('apProcKind').value,rwys:$('apProcRwys').value});msg('Đã lưu.',true);await loadProcRwy(icao);var n=$('apProcName');if(n)n.focus();}catch(e){msg(e);}};
   }
   /* A big catalogue is sent batch by batch: each request stays small and the server checks every batch. */
   function split(source){

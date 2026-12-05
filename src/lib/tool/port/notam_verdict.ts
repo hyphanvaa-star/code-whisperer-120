@@ -1,4 +1,5 @@
 // Pure port of notam_check.verdict_of and notam_track.fleet_verdict.
+import { procRwyConflicts, type ProcRwyBook, type ProcRwyPair } from "./proc_rwy";
 import type { Flight } from "../core/models";
 import type { Chart } from "./aip_vn_chart";
 import {
@@ -15,6 +16,7 @@ import {
   rwyInFlightWin,
   rwyRoleOf,
   sidStarHitsOf,
+  ofpSidStarProcs,
 } from "./notam_check_tune";
 import { parseNotamWhen } from "./notam_check";
 import { isVipMovement, vipLabel, vipOverlaps } from "./notam_vip";
@@ -304,7 +306,9 @@ export function verdictOf(
   chart?: Chart | null,
   altBufFt = 10000,
   namedGate?: (n: N, named: string[]) => boolean,
+  procRwy?: ProcRwyBook | null,
 ): Verdict {
+  const flightProcs = procRwy && ofpText ? [...ofpSidStarProcs(ofpText)] : [];
   // Route hits only count when the aircraft crosses inside B–C/D (eta_ok) and below ceiling + buffer.
   const flBad = (h: N) => { const f = Number(h.fl_ft) || 0, top = Number(h.fl_hi); return h.altitude_ref !== "AGL" && !!f && Number.isFinite(top) && top < 90000 && f > top + altBufFt; };
   const liveHit = (h: N) => h.eta_ok !== false && !flBad(h);
@@ -386,6 +390,10 @@ export function verdictOf(
           ...base,
           tags,
           closed: pairRwyLabels(closedRwysOf(n)),
+          // The flight's own SID/STAR is known to serve only the closed runway(s).
+          proc_rwy: flightProcs.length && tags.includes("rwy_closed")
+            ? procRwyConflicts(procRwy, base.icao, rwyRoleOf(role, p, ctx), flightProcs, closedRwysOf(n))
+            : [],
           vip_at: vipAt,
           rffs_cat: blob(n).match(/\bCAT(?:EGORY)?\s*(\d{1,2})\b/)?.[1] || "",
         });
@@ -410,7 +418,13 @@ export function verdictOf(
     if (hitOnRoute(h) && liveHit(h) && tags.includes("route") && awySegmentAffects(h, points, chart))
       route.push(r);
   }
-  const rwyRows = uniq(rwy.map(r => row(r.icao, (r.closed as string[]).join(", ") || "?", r.ident, r.icao)));
+  const clashOf = (r: N) => (Array.isArray(r.proc_rwy) ? (r.proc_rwy as ProcRwyPair[]) : []);
+  const clashNote = (r: N) => {
+    const c = clashOf(r);
+    return c.length ? ` · ${c[0]?.kind ?? ""} ${c.map((x) => x.proc).join("/")} của chuyến chỉ dùng RWY ${[...new Set(c.flatMap((x) => x.rwys))].join("/")} đang đóng — cần đổi` : "";
+  };
+  const rwyClash = rwy.some((r) => clashOf(r).length > 0);
+  const rwyRows = uniq(rwy.map(r => row(r.icao, ((r.closed as string[]).join(", ") || "?") + clashNote(r), r.ident, r.icao)));
   const ats = new Map<string, { labs: string[]; icao: string; soft: boolean }>();
   for (const r of [...ofp, ...route]) {
     if (!r.ident) continue;
@@ -482,7 +496,7 @@ export function verdictOf(
   })).filter(s => s.key !== "alt" || s.hit);
   const ofpHard = ofp.filter((r) => r.soft !== true);
   const status =
-    ad.length || rows.alt.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length
+    ad.length || rows.alt.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length || rwyClash
       ? "risk"
       : rwy.length
         ? "wait"

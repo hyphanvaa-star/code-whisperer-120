@@ -26,8 +26,9 @@ import * as briefswap from "./handlers/briefswap.server";
 import * as jetplanIcao from "./handlers/jetplan_icao.server";
 import * as aims from "./handlers/aims.server";
 import * as airportInfo from "./handlers/airport_info.server";
+import * as procRwy from "./handlers/proc_rwy.server";
 
-const GROUPS = [core, fpl, notam, aip, wx, excel, limits, notices, atc, briefing, briefingRelease, swap, autoload, misc, handover, pc, owa, crew, notamTune, notamTrack, briefswap, jetplanIcao, aims, airportInfo];
+const GROUPS = [core, fpl, notam, aip, wx, excel, limits, notices, atc, briefing, briefingRelease, swap, autoload, misc, handover, pc, owa, crew, notamTune, notamTrack, briefswap, jetplanIcao, aims, airportInfo, procRwy];
 
 const ROUTES: Routes = Object.assign({}, ...GROUPS.map((g) => g.routes));
 const JOBS: Record<string, JobFn> = Object.assign({}, ...GROUPS.map((g) => g.jobs));

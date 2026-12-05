@@ -579,7 +579,8 @@ export function headVi(notam: N, icao = ""): string {
 // RWY designator helpers
 // --------------------------------------------------------------------------- //
 
-const RWY_HEAD = /\b(?:RWY|RUNWAY)S?\b\s*([0-9LCR/, AND-]{1,40})/gi;
+// The list stops at the next "RWY" so "RWY 07L/25R AND RWY 07R/25L CLSD" yields both runways.
+const RWY_HEAD = /\b(?:RWY|RUNWAY)S?\b\s*((?:(?!RWY|RUNWAY)[0-9LCR/, AND-]){1,40})/gi;
 const RWY_DES = /\d{1,2}[LCR]?/g;
 
 function rwyDes(raw: string): string {

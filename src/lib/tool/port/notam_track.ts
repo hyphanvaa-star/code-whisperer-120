@@ -1,3 +1,4 @@
+import { learnFromPlaces, type ProcRwyBook } from "./proc_rwy";
 import { enrIdsInText, enrGeoms } from "./aip_enr_catalog";
 import { altitudeBand, altitudeAgl } from "./notam_altitude";
 import { parseEetFirTimes, flightAirfields as tuneAirfields } from "./notam_check_tune";
@@ -1072,6 +1073,8 @@ export interface RunDeps {
   fetchOfpText?: (flight: Flight) => Promise<string>;
   fetchTrack: (flight: Flight) => Promise<{ track: Track; error: string }>;
   chart?: Chart | null;
+  /** SID/STAR ↔ RWY book; airport NOTAMs of this check add what they state before the verdict reads it. */
+  procRwy?: ProcRwyBook | null;
   onProgress?: (text: string) => void;
 }
 
@@ -1089,8 +1092,9 @@ export async function run(flight: Flight, deps: RunDeps) {
   const tokens = new Set([...(buildTuneCtx(flight, ofpText).tokens as Set<string>), ...extraOfpTokens(points)]);
   for (const h of hits) applyOfpHead(h, tokens, String(h.icao || ''), points);
   stampSidStarHits(places, [flight], { [flight.id]: ofpText });
+  if (deps.procRwy) learnFromPlaces(deps.procRwy, places as unknown as Record<string, unknown>[]);
   const verdict = verdictOf(places, flight, hits, ofpText, points, deps.chart, 10000,
-    (n, named) => namedRouteLive(n as Notam, flight, (track.points || []) as TrackPoint[], named, 10000));
+    (n, named) => namedRouteLive(n as Notam, flight, (track.points || []) as TrackPoint[], named, 10000), deps.procRwy);
   stampOfpHeads(places, tokens, points);
   return {
     ok: true,
@@ -1123,6 +1127,7 @@ export async function runDomesticFleet(flights: Flight[], deps: RunDeps & { fetc
   }));
   const places = await deps.fetchAllPlaces(wanted, texts);
   stampSidStarHits(places, wanted, texts);
+  if (deps.procRwy) learnFromPlaces(deps.procRwy, places as unknown as Record<string, unknown>[]);
   deps.onProgress?.("NOTAM đã xong");
   const tracks: Record<string, unknown> = {};
   const pack: (FleetItem & { tracked: boolean; kml_error: string })[] = [];
@@ -1157,7 +1162,7 @@ export async function runDomesticFleet(flights: Flight[], deps: RunDeps & { fetc
     for (const h of hits) applyOfpHead(h, tokens, String(h.icao || ''), points);
     const altBuf = Number((deps.assessCfg as { alt_buffer_ft?: number } | undefined)?.alt_buffer_ft ?? 10000);
     const verdict = verdictOf(places, flight, hits, ofpText, points, deps.chart, altBuf,
-      (n, named) => namedRouteLive(n as Notam, flight, (track.points || []) as TrackPoint[], named, altBuf));
+      (n, named) => namedRouteLive(n as Notam, flight, (track.points || []) as TrackPoint[], named, altBuf), deps.procRwy);
     const row = {
       id: flight.id, cs: flight.callsign || "", dep: flight.dep_icao || "", dest: flight.dest_icao || "",
       tracked: !!(track.points?.length || track.line?.length), hit_count: hits.length, kml_error: trackRes.error, verdict,

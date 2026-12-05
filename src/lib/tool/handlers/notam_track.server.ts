@@ -46,6 +46,7 @@ import AIP_CATALOG from '../port/aip_catalog.json';
 import { enrIdsInText, enrGeoms } from '../port/aip_enr_catalog';
 import type { Ctx } from "../types";
 import { getJson } from '../store.server';
+import { loadProcRwy, saveLearnedProcRwy } from './proc_rwy.server';
 import type { Chart } from '../port/aip_vn_chart';
 
 const AU_DAH_ID = /\bY[A-Z]{3}\/([MRDP]\d{3,4}[A-Z]?)(?![0-9])/gi;
@@ -314,13 +315,16 @@ export const routes: Routes = {
     const flight = await findFlight(fid);
     if (!flight) return { error: `Không tìm thấy chuyến fid=${fid}.` };
     try {
+      const procRwy = await loadProcRwy(ctx), procRwyWas = JSON.stringify(procRwy);
       const result = await run(flight, {
+        procRwy,
         chart: await getJson<Chart | null>(ctx, 'notam.vnchart', null),
         fetchPlaces: async (f, ofp) => { const p = await fetchPlacesFor([f], ofp || ""); await enrichWithSup(ctx, p); return p; },
         fetchOfpText,
         fetchTrack,
         onProgress: (text) => void (tid && setNotamProgress(ctx, tid, text)),
       });
+      await saveLearnedProcRwy(ctx, procRwy, procRwyWas).catch(() => {});
       if (tid) await setNotamProgress(ctx, tid, "Xong");
       return result;
     } catch (exc) {
@@ -348,7 +352,9 @@ export const routes: Routes = {
       };
     }
     try {
+      const procRwy = await loadProcRwy(ctx), procRwyWas = JSON.stringify(procRwy);
       const result = await runDomesticFleet(flights, {
+        procRwy,
         chart: await getJson<Chart | null>(ctx, 'notam.vnchart', null),
         fetchOfpText,
         fetchPlaces: async (f) => { const p = await fetchPlacesFor([f]); await enrichWithSup(ctx, p); return p; },
@@ -357,6 +363,7 @@ export const routes: Routes = {
         assessCfg: (() => { try { return JSON.parse(q(ctx.params, "cfg") || "{}"); } catch { return {}; } })(),
         onProgress: (text) => void (tid && setNotamProgress(ctx, tid, text)),
       });
+      await saveLearnedProcRwy(ctx, procRwy, procRwyWas).catch(() => {});
       if (tid) await setNotamProgress(ctx, tid, "Xong");
       return result;
     } catch (exc) {
