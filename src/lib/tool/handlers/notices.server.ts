@@ -57,6 +57,18 @@ export const routes: Routes = {
     return { ok: true };
   },
 
+  /** Interface colour: each account keeps its own pick, so it follows the user to any PC. */
+  "GET /api/ui/theme": async (ctx) => {
+    const v = await getJson<{ tint?: unknown } | null>(ctx, "ui.theme", null);
+    return { ok: true, tint: v && typeof v.tint === "string" ? v.tint : null };
+  },
+  "POST /api/ui/theme": async (ctx) => {
+    const body = (await ctx.json()) as { tint?: unknown };
+    if (typeof body.tint !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(body.tint)) return { error: "Màu không hợp lệ." };
+    await setJson(ctx, "ui.theme", { tint: body.tint });
+    return { ok: true };
+  },
+
   "POST /api/notices/rules": async (ctx) => {
     try {
       const body = await ctx.json();

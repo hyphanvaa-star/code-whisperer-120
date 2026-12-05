@@ -156,12 +156,17 @@ html:is(.tint,.night) header#mdRoom :is(.filt-actions #btnAcc:hover .who,.hdr-sw
 </style>`;
 
 const OLD_BOOT = `_tintPick = "default";\n  applyTint("default");`;
-const NEW_BOOT = `const themeNight = readSavedTheme();\n  _tintPick = readSavedTint() || "default";\n  applyTint(_tintPick);\n  if(_tintPick === "default") applyTheme(themeNight);`;
+const NEW_BOOT = `const themeNight = readSavedTheme();\n  _tintPick = readSavedTint() || "default";\n  applyTint(_tintPick);\n  if(_tintPick === "default") applyTheme(themeNight);\n  syncAccountTint();`;
+// The account's saved colour wins over this browser's copy (shared office PCs); a pick made while it loads is kept.
+const ACCOUNT_SYNC = `function saveTintLocal(id){\n  try{\n    if(id === "default") localStorage.removeItem("db-color-pick");\n    else localStorage.setItem("db-color-pick", id);\n  }catch(e){}\n}\nfunction syncAccountTint(){\n  if(window.__tintSync) return;\n  window.__tintSync = fetch("/api/ui/theme").then(r => r.json()).then(d => {\n    if(!d || !d.ok){ window.__tintSync = null; return; }\n    const id = d.tint;\n    if(window.__tintPicked || typeof id !== "string" || id === _tintPick) return;\n    if(id !== "default" && !THEMES.some(x => x.id === id)) return;\n    _tintPick = id;\n    saveTintLocal(id);\n    applyTint(id);\n  }).catch(() => { window.__tintSync = null; });\n}\nfunction commitTint(id){`;
 
 export function patchThemeRestorePage(html: string): string {
   return html
     .replace(`function commitTint(id){\n  _tintPick = id || "default";\n  applyTint(_tintPick);\n}`,
-      `function commitTint(id){\n  _tintPick = id || "default";\n  try{\n    if(_tintPick === "default") localStorage.removeItem("db-color-pick");\n    else localStorage.setItem("db-color-pick", _tintPick);\n  }catch(e){}\n  applyTint(_tintPick);\n}`)
+      `function commitTint(id){\n  _tintPick = id || "default";\n  window.__tintPicked = true;\n  saveTintLocal(_tintPick);\n  fetch("/api/ui/theme", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tint:_tintPick})}).catch(() => {});\n  applyTint(_tintPick);\n}`)
+    .replace('function commitTint(id){', ACCOUNT_SYNC)
+    // Previewing the default swatch must not forget the saved pick: only commitTint writes storage.
+    .replace(`    try{\n      localStorage.removeItem("db-color-pick");\n      localStorage.removeItem("db-color");\n    }catch(e){}\n    markTintSwatch("default");`, `    markTintSwatch("default");`)
     .replaceAll(OLD_BOOT, NEW_BOOT)
     .replace('</head>', THEME_RESTORE_CSS + '</head>');
 }

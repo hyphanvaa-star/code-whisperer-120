@@ -5,7 +5,7 @@ import type { Ctx } from "./types";
 
 /** Tables with a private copy at `<key>@u:<uid>`: admin saves the team copy, others their own (PERSONAL_KEYS: everyone, admin included). */
 export const LAYERED_KEYS = new Set([
-  "notice_rules", "fpl.alt_route", "fpl.era", "extra_wx_cfg", "aftn.book",
+  "notice_rules", "fpl.alt_route", "fpl.era", "extra_wx_cfg", "aftn.book", "ui.theme",
 ]);
 const userKey = (ctx: Ctx, key: string) => `${key}@u:${ctx.userId}`;
 const adminCache = new WeakMap<object, Promise<boolean>>();
@@ -26,7 +26,7 @@ async function rawGet(ctx: Ctx, key: string): Promise<{ found: boolean; value: u
 }
 
 /** Tables every user (admin included) keeps as their own copy; the team key is only the starting default. */
-export const PERSONAL_KEYS = new Set(["fpl.alt_route", "fpl.era", "aftn.book"]);
+export const PERSONAL_KEYS = new Set(["fpl.alt_route", "fpl.era", "aftn.book", "ui.theme"]);
 
 /** Which app_settings row a save goes to: personal tables always the user's own row, layered tables only for non-admins. */
 export function settingsTarget(key: string, admin: boolean, userId: string | null | undefined): string {
@@ -66,7 +66,7 @@ export async function setJson(ctx: Ctx, key: string, value: unknown): Promise<vo
   const layeredTeam = LAYERED_KEYS.has(key) && !PERSONAL_KEYS.has(key);
   const target = settingsTarget(key, layeredTeam ? await isAdmin(ctx) : false, ctx.userId);
   // Machine-refreshed caches are never diffed: their history grew to tens of MB and exhausted server memory.
-  const track = !/^(ofp\.|excel\.current|aip_sup|aip_enr|owa_|fb_|omni_|omni\.cache|opscore\.snapshot|jetplan\.|wx\.|chg:|.*token|.*session|.*cookie)/i.test(target);
+  const track = !/^(ofp\.|excel\.current|aip_sup|aip_enr|owa_|fb_|omni_|omni\.cache|opscore\.snapshot|jetplan\.|wx\.|ui\.|chg:|.*token|.*session|.*cookie)/i.test(target);
   const prev = track ? (await rawGet(ctx, target).catch(() => ({ value: null }))).value : null;
   const { error } = await ctx.supabase.from("app_settings").upsert({
     key: target,
