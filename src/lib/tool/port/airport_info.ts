@@ -135,3 +135,17 @@ export function airportCanSave(admin: boolean, currentRevision: number, expected
   if (currentDate && incomingDate < currentDate) return 'older';
   return 'ready';
 }
+export type AirportBrief = { icao: string; iata: string; name: string; country: string; elevation: string; ta: string; arff: string; timezone: string; capture_date: string; runways: { pair: string; size: string; surface: string }[] };
+/** Compact reference line set for hovers: one entry per physical runway, values exactly as stored. */
+export function airportBrief(p: AirportProfile): AirportBrief {
+  const f = p.fields, seen = new Set<string>(), runways: AirportBrief['runways'] = [];
+  for (const end of [...new Set(Object.keys(f).filter(k => k.startsWith('runway.')).map(k => k.split('.')[1] ?? ''))].sort()) {
+    const pair = f[`runway.${end}.pair`] || end;
+    if (!end || seen.has(pair)) continue;
+    seen.add(pair);
+    const length = f[`runway.${end}.length`] || '', width = f[`runway.${end}.width`] || '';
+    runways.push({ pair, size: length && width ? `${length.replace(/\s*m$/, '')} × ${width}` : length, surface: f[`runway.${end}.surface`] || '' });
+  }
+  return { icao: p.icao, iata: p.iata, name: p.airport_name, country: p.country, elevation: f['overview.elevation'] || '', ta: f['overview.transition_altitude'] || '',
+    arff: f['overview.arff'] || '', timezone: f['overview.timezone'] || '', capture_date: p.capture_date, runways };
+}

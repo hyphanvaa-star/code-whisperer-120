@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import source from './fixtures/airport_profiles_source.json';
-import { AIRPORT_BATCH, AIRPORT_SECTIONS, airportArffCat, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportRow } from '../airport_info';
+import { airportBrief, AIRPORT_BATCH, AIRPORT_SECTIONS, airportArffCat, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportRow } from '../airport_info';
 const pack = parseAirportPack(source);
 const vvts = pack.profiles.find(a => a.icao === 'VVTS');
 if (!vvts) throw new Error('VVTS fixture missing');
@@ -95,5 +95,15 @@ describe('Airport Info reference import', () => {
   });
   it('rejects a batch above the per-request limit',()=>{
     expect(()=>parseAirportPack({capture_date:'2026-12-04',airports:Array.from({length:AIRPORT_BATCH+1},()=>({icao:'VVTS'}))})).toThrow();
+  });
+});
+
+describe('airport hover card', () => {
+  it('lists each physical runway once with the stored values', () => {
+    const b = airportBrief({ icao: 'VVTS', iata: 'SGN', airport_name: 'Tan Son Nhat', country: 'Vietnam', capture_date: '2026-12-04', source_url: '', raw_sections: {},
+      fields: { 'overview.elevation': '33 ft', 'overview.arff': '9', 'runway.07L.pair': '07L/25R', 'runway.25R.pair': '07L/25R', 'runway.07L.length': '3048 m', 'runway.07L.width': '45 m', 'runway.07L.surface': 'Concrete',
+        'runway.07R.pair': '07R/25L', 'runway.25L.pair': '07R/25L', 'runway.07R.length': '3800 m' } });
+    expect(b.runways).toEqual([{ pair: '07L/25R', size: '3048 × 45 m', surface: 'Concrete' }, { pair: '07R/25L', size: '3800 m', surface: '' }]);
+    expect([b.elevation, b.arff, b.ta]).toEqual(['33 ft', '9', '']);
   });
 });

@@ -1,6 +1,6 @@
 import type { Ctx, Jobs, Routes } from '../types';
 import { isAdmin } from '../store.server';
-import { AIRPORT_SECTIONS, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportProfile, type AirportRow, type AirportSection } from '../port/airport_info';
+import { AIRPORT_SECTIONS, airportBrief, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportProfile, type AirportRow, type AirportSection } from '../port/airport_info';
 
 const columns = 'icao,iata,airport_name,country,fir,arff,arff_cat,longest_runway_m,has_runways,capture_date,revision,updated_at';
 const PAGE = 50;
@@ -51,6 +51,16 @@ export const routes: Routes = {
     const row = (await readExisting(ctx, [icao])).get(icao);
     if (!row) throw new Error('Chưa có dữ liệu sân này.');
     return {row, effective: airportEffective(row), admin: await isAdmin(ctx)};
+  },
+  // Hover card in Flight Planning: accepts the ICAO or IATA code typed in the cell; unknown codes answer found:false.
+  'GET /api/airport-info/brief': async ctx => {
+    const code = (ctx.params.get('code') || '').toUpperCase();
+    if (!/^[A-Z]{3,4}$/.test(code)) return { found: false };
+    const { data, error } = await ctx.supabase.from('airport_profiles').select('*').eq(code.length === 4 ? 'icao' : 'iata', code).order('icao').limit(2);
+    if (error) throw new Error(error.message);
+    // An IATA code shared by two airports is ambiguous: show nothing rather than the wrong airport.
+    if (!data || data.length !== 1 || !data[0]) return { found: false };
+    return { found: true, brief: airportBrief(airportEffective(data[0] as unknown as AirportRow)) };
   },
   'POST /api/airport-info/preview': async ctx => {
     if (!await isAdmin(ctx)) throw new Error('Chỉ Admin được nhập Airport Info.');
