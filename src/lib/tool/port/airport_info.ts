@@ -10,7 +10,19 @@ export type AirportRow = {
   icao: string; profile: AirportProfile; overrides: Record<string, string>;
   revision: number; capture_date: string; updated_at?: string;
 };
-export type AirportPack = { profiles: AirportProfile[]; errors: string[]; capture_date: string };
+export type AirportPack = { profiles: AirportProfile[]; errors: string[]; skipped: string[]; capture_date: string };
+/** Rows per parsed/saved batch; bigger files are sent batch by batch so one request never holds the whole catalogue. */
+export const AIRPORT_BATCH = 500;
+/** Runway designator: number 01-36 plus source suffix (L/R/C, G grass, H heli, W water…). */
+export const RUNWAY_END = /^(?:0[1-9]|[12]\d|3[0-6])[A-Z]{0,2}$/;
+/** Seaplane lanes named by compass direction are not runway ends and are left out. */
+const WATER_LANE = /^(?:[NSEW]{1,3}|ALL|WAY)$/;
+const END_FIELDS = ['Glideslope Indicator', 'Heading', 'Appr. Lighting', 'Edge Lighting', 'Touchdown Elevation', 'Displaced Threshold', 'PCN', 'PCR', 'TORA', 'TODA', 'LDA', 'ASDA', 'TORA Day/Night', 'TODA Day/Night', 'ASDA Day/Night'];
+/** Leading RFFS category of a free-text ARFF value ("7, CAT 8 O/R" → 7, "Fire 6 …" → 6, "YES, CAT 9" → 9); US index letters and unknown text give null. */
+export function airportArffCat(v: string): number | null {
+  const m = v.match(/^(?:Fire\s+|YES,\s*(?:ICAO\s+)?CAT\s*:?\s*)?(\d{1,2})(?!\d)/i), n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 10 ? n : null;
+}
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const text = (v: unknown) => typeof v === 'string' ? v.trim().slice(0, 50000) : '';
 export const airportKnown = (v: string) => v && !/^(unknown|not applicable)$/i.test(v);
@@ -27,10 +39,12 @@ function labelValue(raw: string, label: string): string {
 export function parseAirportPack(input: unknown): AirportPack {
   const root = obj(input), date = text(root.capture_date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) throw new Error('Ngày capture_date không hợp lệ.');
-  if (!Array.isArray(root.airports) || !root.airports.length || root.airports.length > 500) throw new Error('File cần có từ 1 đến 500 sân trong airports.');
-  const seen = new Set<string>(), profiles: AirportProfile[] = [], errors: string[] = [];
+  if (!Array.isArray(root.airports) || !root.airports.length || root.airports.length > AIRPORT_BATCH) throw new Error('File cần có từ 1 đến ' + AIRPORT_BATCH + ' sân trong airports.');
+  const seen = new Set<string>(), profiles: AirportProfile[] = [], errors: string[] = [], skipped: string[] = [];
   for (const value of root.airports) {
     const a = obj(value), icao = text(a.icao).toUpperCase();
+    // Local (non-ICAO) identifiers such as FAA "5KE" cannot key the catalogue: reported, never guessed.
+    if (icao && !/^[A-Z]{4}$/.test(icao) && /^[A-Z0-9]{3,4}$/.test(icao) && !seen.has(icao)) { seen.add(icao); skipped.push(icao); continue; }
     if (!/^[A-Z]{4}$/.test(icao) || seen.has(icao)) { errors.push(`ICAO không hợp lệ hoặc trùng: ${icao || '(trống)'}`); continue; }
     seen.add(icao);
     const sections = obj(a.sections), fields: Record<string, string> = {}, raw_sections: Record<string, string> = {};
@@ -47,7 +61,7 @@ export function parseAirportPack(input: unknown): AirportPack {
     for (const block of blocks) {
       const dimensions = block.match(/([\d,.]+)\s*m\s*[×x]\s*([\d,.]+)\s*m/i);
       const surface = labelValue(block, 'Surface');
-      const ends = [...block.matchAll(/^\s*(\d{2}[LRC]?)\s*$/gm)].map(m => m[1]);
+      const ends = [...block.matchAll(/^\s*(\d{2}[A-Z]{0,2})\s*$/gm)].map(m => m[1]).filter(e => !!e && RUNWAY_END.test(e));
       for (const end of ends) {
         if (!end) continue;
         if (dimensions) { fields[`runway.${end}.length`] = dimensions[1] + ' m'; fields[`runway.${end}.width`] = dimensions[2] + ' m'; }
@@ -58,13 +72,14 @@ export function parseAirportPack(input: unknown): AirportPack {
     const ends = Array.isArray(a.runway_ends) ? a.runway_ends : [];
     for (const value of ends) {
       const end = obj(value), name = text(end.runway_end);
-      if (!/^(?:0[1-9]|[12]\d|3[0-6])[LRC]?$/.test(name)) { errors.push(`${icao}: đầu đường băng không hợp lệ ${name}`); continue; }
+      if (WATER_LANE.test(name)) continue;
+      if (!RUNWAY_END.test(name)) { errors.push(`${icao}: đầu đường băng không hợp lệ ${name}`); continue; }
       for (const [key, value] of Object.entries(obj(end.fields))) {
         const v = text(value);
-        if (!['Glideslope Indicator', 'Heading', 'Appr. Lighting', 'Edge Lighting', 'Touchdown Elevation', 'Displaced Threshold', 'PCN', 'PCR', 'TORA', 'TODA', 'LDA', 'ASDA'].includes(key) || !airportKnown(v)) continue;
+        if (!END_FIELDS.includes(key) || !airportKnown(v)) continue;
         // Compare only the same runway block/end, never a reciprocal end.
         const block = blocks.find(b => new RegExp('^\\s*' + name + '\\s*$', 'm').test(b));
-        const part = block?.split(new RegExp('^\\s*' + name + '\\s*$', 'm'))[1]?.split(/^\s*\d{2}[LRC]?\s*$/m)[0] || '';
+        const part = block?.split(new RegExp('^\\s*' + name + '\\s*$', 'm'))[1]?.split(/^\s*\d{2}[A-Z]{0,2}\s*$/m)[0] || '';
         const raw = labelValue(part, key);
         if (airportKnown(raw) && raw !== v) { errors.push(`${icao} ${name}: ${key} khác giữa hai phần nguồn`); continue; }
         fields[`runway.${name}.${key}`] = v;
@@ -78,7 +93,7 @@ export function parseAirportPack(input: unknown): AirportPack {
     profiles.push({ icao, iata: text(a.iata).toUpperCase(), airport_name: text(a.airport_name), country: text(a.country), capture_date: date,
       source_url: /^https:\/\/dispatch\.foreflight\.com\/airport\/[\w-]+$/.test(url) ? url : '', fields, raw_sections });
   }
-  return { profiles, errors, capture_date: date };
+  return { profiles, errors, skipped, capture_date: date };
 }
 export function airportEffective(row: AirportRow): AirportProfile {
   return { ...row.profile, fields: { ...row.profile.fields, ...row.overrides } };

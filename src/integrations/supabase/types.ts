@@ -43,6 +43,7 @@ export type Database = {
         Row: {
           airport_name: string
           arff: string
+          arff_cat: number | null
           capture_date: string
           country: string
           fir: string
@@ -60,6 +61,7 @@ export type Database = {
         Insert: {
           airport_name?: string
           arff?: string
+          arff_cat?: never
           capture_date: string
           country?: string
           fir?: string
@@ -76,6 +78,7 @@ export type Database = {
         Update: {
           airport_name?: string
           arff?: string
+          arff_cat?: never
           capture_date?: string
           country?: string
           fir?: string
@@ -446,6 +449,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      airport_profile_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

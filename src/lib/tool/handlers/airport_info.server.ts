@@ -2,12 +2,13 @@ import type { Ctx, Jobs, Routes } from '../types';
 import { isAdmin } from '../store.server';
 import { AIRPORT_SECTIONS, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportProfile, type AirportRow, type AirportSection } from '../port/airport_info';
 
-const columns = 'icao,iata,airport_name,country,fir,arff,longest_runway_m,has_runways,capture_date,revision,updated_at';
+const columns = 'icao,iata,airport_name,country,fir,arff,arff_cat,longest_runway_m,has_runways,capture_date,revision,updated_at';
+const PAGE = 50;
 function sectionsOf(value: unknown): AirportSection[] {
   return Array.isArray(value) ? AIRPORT_SECTIONS.filter(s => value.includes(s)) : [...AIRPORT_SECTIONS];
 }
 function readPack(body: Record<string, unknown>) {
-  if (!body.file || JSON.stringify(body.file).length > 2500000) throw new Error('File thiếu hoặc quá lớn.');
+  if (!body.file || JSON.stringify(body.file).length > 4000000) throw new Error('File thiếu hoặc quá lớn.');
   const pack = parseAirportPack(body.file);
   if (pack.errors.length) throw new Error(pack.errors.join('\n'));
   return pack;
@@ -29,13 +30,20 @@ export const routes: Routes = {
   'GET /api/airport-info': async ctx => {
     const page = Math.max(0, Math.min(10000, Number(ctx.params.get('page')) || 0));
     const q = (ctx.params.get('q') || '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().slice(0,100);
-    let query = ctx.supabase.from('airport_profiles').select(columns, {count: 'exact'}).order('icao');
+    const byRunway = ctx.params.get('sort') === 'rwy';
+    let query = ctx.supabase.from('airport_profiles').select(columns, {count: 'exact'});
+    query = byRunway ? query.order('longest_runway_m', {ascending: false, nullsFirst: false}).order('icao') : query.order('icao');
     if (q) query = query.or(`icao.ilike.%${q}%,iata.ilike.%${q}%,airport_name.ilike.%${q}%`);
     const country = ctx.params.get('country'); if (country) query = query.eq('country', country);
+    // Minimum RFFS category: sources without a numeric category (US index letters, blank) never pass the filter.
+    const arff = Number(ctx.params.get('arff')); if (Number.isInteger(arff) && arff >= 1 && arff <= 10) query = query.gte('arff_cat', arff);
     if (ctx.params.get('missing') === '1') query = query.or('has_runways.eq.false,arff.eq.""');
-    const [result, countryResult, admin] = await Promise.all([query.range(page*40,page*40+39), ctx.supabase.from('airport_profiles').select('country').order('country').limit(5000), isAdmin(ctx)]);
-    if (result.error || countryResult.error) throw new Error(result.error?.message || countryResult.error?.message);
-    return { rows: result.data, total: result.count, page, countries: [...new Set(countryResult.data?.map(r => r.country))], admin };
+    const [result, stats, admin] = await Promise.all([query.range(page*PAGE,page*PAGE+PAGE-1), ctx.supabase.rpc('airport_profile_stats'), isAdmin(ctx)]);
+    if (result.error || stats.error) throw new Error(result.error?.message || stats.error?.message);
+    const summary = (stats.data && typeof stats.data === 'object' && !Array.isArray(stats.data) ? stats.data : {}) as Record<string, unknown>;
+    const countries = Array.isArray(summary['countries']) ? summary['countries'] as {country:string;n:number}[] : [];
+    return { rows: result.data, total: result.count, page, page_size: PAGE, countries, admin,
+      stats: { total: Number(summary['total']) || 0, with_runways: Number(summary['with_runways']) || 0, with_arff: Number(summary['with_arff']) || 0, capture_date: String(summary['capture_date'] || '') } };
   },
   'GET /api/airport-info/detail': async ctx => {
     const icao = (ctx.params.get('icao') || '').toUpperCase();
@@ -44,17 +52,12 @@ export const routes: Routes = {
     if (!row) throw new Error('Chưa có dữ liệu sân này.');
     return {row, effective: airportEffective(row), admin: await isAdmin(ctx)};
   },
-  'GET /api/airport-info/source': async ctx => {
-    if (!await isAdmin(ctx)) throw new Error('Chỉ Admin được nhập Airport Info.');
-    const seed = await import('../data/airport_profiles_source.json');
-    return { file: seed.default };
-  },
   'POST /api/airport-info/preview': async ctx => {
     if (!await isAdmin(ctx)) throw new Error('Chỉ Admin được nhập Airport Info.');
     const body = await ctx.json(), pack = readPack(body), sections = sectionsOf(body.sections);
     if (!sections.length) throw new Error('Chọn ít nhất một mục.');
     const old = await readExisting(ctx, pack.profiles.map(a => a.icao));
-    return { capture_date: pack.capture_date, rows: pack.profiles.map(incoming => {
+    return { capture_date: pack.capture_date, skipped: pack.skipped, rows: pack.profiles.map(incoming => {
       const current = old.get(incoming.icao), profile = airportMerge(current, incoming, sections), changes = airportChanges(current, profile);
       const older = !!current && incoming.capture_date < current.capture_date;
       return { ...airportSummary(profile), revision: current?.revision || 0,

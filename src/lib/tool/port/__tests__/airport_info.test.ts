@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import source from '../../data/airport_profiles_source.json';
-import { AIRPORT_SECTIONS, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportRow } from '../airport_info';
+import source from './fixtures/airport_profiles_source.json';
+import { AIRPORT_BATCH, AIRPORT_SECTIONS, airportArffCat, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportRow } from '../airport_info';
 const pack = parseAirportPack(source);
 const vvts = pack.profiles.find(a => a.icao === 'VVTS');
 if (!vvts) throw new Error('VVTS fixture missing');
@@ -67,5 +67,33 @@ describe('Airport Info reference import', () => {
     const sample=source.airports.find(a=>a.icao==='VVTS');if(!sample)throw new Error('missing source');
     const changed=structuredClone(sample);const end=changed.runway_ends.find(a=>a.runway_end==='07R');if(!end)throw new Error('missing runway');
     end.fields.LDA='1 m';expect(parseAirportPack({capture_date:source.capture_date,airports:[changed]}).errors.some(e=>e.includes('LDA'))).toBe(true);
+  });
+  it('reads the leading RFFS category from free-text ARFF',()=>{
+    expect(airportArffCat('9')).toBe(9);
+    expect(airportArffCat('7, CAT 8 O/R.')).toBe(7);
+    expect(airportArffCat('Fire 6 Mon-Sun 2015-1115Z.')).toBe(6);
+    expect(airportArffCat('YES, CAT 10')).toBe(10);
+  });
+  it('gives no RFFS category for US index letters or unknown text',()=>{
+    expect(airportArffCat('E')).toBeNull();
+    expect(airportArffCat('YES, To be issued later')).toBeNull();
+    expect(airportArffCat('')).toBeNull();
+  });
+  it('skips local non-ICAO identifiers instead of failing the batch',()=>{
+    const p=parseAirportPack({capture_date:'2026-12-04',airports:[{icao:'5KE',airport_name:'Ketchikan Harbor'},{icao:'VVTS',airport_name:'Tan Son Nhat'}]});
+    expect(p.skipped).toEqual(['5KE']);expect(p.errors).toEqual([]);expect(p.profiles.map(a=>a.icao)).toEqual(['VVTS']);
+  });
+  it('keeps runway ends with a source suffix and drops seaplane lanes',()=>{
+    const end=(runway_end:string)=>({runway_end,fields:{TORA:'800 m'}});
+    const p=parseAirportPack({capture_date:'2026-12-04',airports:[{icao:'EBAW',runway_ends:[end('11G'),end('29G'),end('NE'),end('SW')]}]});
+    expect(p.errors).toEqual([]);
+    expect(p.profiles[0]?.fields['runway.11G.TORA']).toBe('800 m');
+    expect(Object.keys(p.profiles[0]?.fields||{}).some(k=>k.startsWith('runway.NE'))).toBe(false);
+  });
+  it('still rejects an impossible runway number',()=>{
+    expect(parseAirportPack({capture_date:'2026-12-04',airports:[{icao:'EBAW',runway_ends:[{runway_end:'40L',fields:{}}]}]}).errors).toHaveLength(1);
+  });
+  it('rejects a batch above the per-request limit',()=>{
+    expect(()=>parseAirportPack({capture_date:'2026-12-04',airports:Array.from({length:AIRPORT_BATCH+1},()=>({icao:'VVTS'}))})).toThrow();
   });
 });

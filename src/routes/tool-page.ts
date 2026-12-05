@@ -3594,8 +3594,9 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.72')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.73')
     // V 8.72: chỉ còn tên PHAN THANH HY được tô đỏ đặc biệt ở cột DSP (bỏ BUI T H NHUNG).
+    // V 8.73: Airport Info nạp 2.236 sân, thiết kế lại bảng/chi tiết, lọc RFFS, nhập file lớn theo từng lô.
     .replace('const DSP_HL = new Set(["PHAN THANH HY", "BUI T H NHUNG"]);', 'const DSP_HL = new Set(["PHAN THANH HY"]);')
     // V 8.71: bảng Flight Planning — đổi sân dự bị/số chuyến rồi bấm sang ô khác, con trỏ ở lại đúng ô vừa bấm.
     // V 8.70: ô dán AFTN Address lưu các dòng đúng, bỏ qua và liệt kê dòng sai thay vì từ chối cả danh bạ.
