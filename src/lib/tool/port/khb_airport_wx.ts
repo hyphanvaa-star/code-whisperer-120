@@ -47,8 +47,6 @@ setInterval(ftWxPaint, 1500);
 
 export function patchKhbAirportWxPage(html: string): string {
   return html
-    .replace('if(el){ el.dataset.ftAirportHover = "1"; el._ftAirportLimits = limits; }', 'if(el){ el.dataset.ftAirportHover = "1"; el._ftAirportLimits = limits; el._ftWxSrc = typeof source === "function" ? source : () => source; }')
-    .replace('  moveTafTip(ev);\n}\nfunction ftWatchTaf(el, source, limits){', '  { const m = wxMark(pack); if(m.level){ const s = document.createElement("div"); s.className = "ft-wx-sum " + m.level; s.textContent = m.why; tip.insertBefore(s, tip.firstChild); } }\n  moveTafTip(ev);\n}\nfunction ftWatchTaf(el, source, limits){')
     .replace('function ftShowAirportTip(', PAINTER + 'function ftShowAirportTip(')
     .replace('</head>', CSS + '</head>');
 }

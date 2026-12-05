@@ -135,6 +135,13 @@ export function airportCanSave(admin: boolean, currentRevision: number, expected
   if (currentDate && incomingDate < currentDate) return 'older';
   return 'ready';
 }
+/** Which catalogue row a typed airport code means: an ICAO as is; an IATA by the one row carrying it, else the bundled
+ *  IATA→ICAO dictionary (many catalogue rows have no IATA). Two rows sharing an IATA without a dictionary answer stay unresolved. */
+export function airportBriefIcao(code: string, iataMatches: string[], dictionary: (iata: string) => string): string {
+  if (/^[A-Z]{4}$/.test(code)) return code;
+  if (!/^[A-Z]{3}$/.test(code)) return '';
+  return iataMatches.length === 1 ? iataMatches[0] ?? '' : dictionary(code);
+}
 export type AirportBrief = { icao: string; iata: string; name: string; country: string; elevation: string; ta: string; arff: string; timezone: string; capture_date: string; runways: { pair: string; size: string; surface: string }[] };
 /** Compact reference line set for hovers: one entry per physical runway, values exactly as stored. */
 export function airportBrief(p: AirportProfile): AirportBrief {

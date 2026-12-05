@@ -1,6 +1,7 @@
 import type { Ctx, Jobs, Routes } from '../types';
 import { isAdmin } from '../store.server';
-import { AIRPORT_SECTIONS, airportBrief, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportProfile, type AirportRow, type AirportSection } from '../port/airport_info';
+import { icaoFromIata } from '../port/airport_icao';
+import { AIRPORT_SECTIONS, airportBrief, airportBriefIcao, airportCanSave, airportChanges, airportEditableKeys, airportEffective, airportMerge, airportSummary, parseAirportPack, type AirportProfile, type AirportRow, type AirportSection } from '../port/airport_info';
 
 const columns = 'icao,iata,airport_name,country,fir,arff,arff_cat,longest_runway_m,has_runways,capture_date,revision,updated_at';
 const PAGE = 50;
@@ -56,11 +57,17 @@ export const routes: Routes = {
   'GET /api/airport-info/brief': async ctx => {
     const code = (ctx.params.get('code') || '').toUpperCase();
     if (!/^[A-Z]{3,4}$/.test(code)) return { found: false };
-    const { data, error } = await ctx.supabase.from('airport_profiles').select('*').eq(code.length === 4 ? 'icao' : 'iata', code).order('icao').limit(2);
-    if (error) throw new Error(error.message);
-    // An IATA code shared by two airports is ambiguous: show nothing rather than the wrong airport.
-    if (!data || data.length !== 1 || !data[0]) return { found: false };
-    return { found: true, brief: airportBrief(airportEffective(data[0] as unknown as AirportRow)) };
+    let matches: string[] = [];
+    if (code.length === 3) {
+      const { data, error } = await ctx.supabase.from('airport_profiles').select('icao').eq('iata', code).order('icao').limit(2);
+      if (error) throw new Error(error.message);
+      matches = (data || []).map(r => r.icao);
+    }
+    const icao = airportBriefIcao(code, matches, icaoFromIata);
+    const row = icao ? (await readExisting(ctx, [icao])).get(icao) : undefined;
+    if (!row) return { found: false };
+    const brief = airportBrief(airportEffective(row));
+    return { found: true, brief: brief.iata || code.length !== 3 ? brief : { ...brief, iata: code } };
   },
   'POST /api/airport-info/preview': async ctx => {
     if (!await isAdmin(ctx)) throw new Error('Chỉ Admin được nhập Airport Info.');
