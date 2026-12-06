@@ -43,10 +43,10 @@ Ví dụ lấy từ chính 3 file:
 - File ZIP chứa nhiều PDF: web tự mở ra và nạp từng PDF bên trong.
 
 ### Cách đưa file lên (bạn không phải tự tải)
-- **Chính: Trợ lý PC tự đẩy.** Bạn chỉ chép PDF vào một thư mục trên máy (ví dụ `D:\AIRPORT_DOCS`). Trợ lý PC tự phát hiện file mới hoặc file đổi, đẩy lên kho theo từng đoạn, không giới hạn 20 MB, rớt mạng thì đẩy tiếp. Mục Airport Docs hiện tiến độ: đã lên / đang lên / lỗi.
-- **Phụ: gửi qua chat cho mình.** File nào dưới 20 MB (tối đa 10 file mỗi lần) bạn gửi vào chat, mình đưa thẳng vào kho. 3 file mẫu sẽ được nạp theo cách này.
-- Kéo thả trong web vẫn có để dùng khi cần, không bắt buộc.
-- File 256 MB không đi qua chat được; đi theo đường Trợ lý PC.
+- **Đã nhận 10 file ZIP** `charts_01` → `charts_10`: 809 PDF, mỗi file một sân, tên file là mã ICAO, tổng khoảng 1,9 GB.
+- Mình tự mở từng ZIP và đưa từng PDF vào kho, đồng thời tách trang và chữ. Làm theo từng ZIP, ZIP nào xong báo số sân đã nạp và sân lỗi (nếu có).
+- Bắt đầu bằng `charts_10` (nhỏ nhất) để kiểm tra đường nạp, đạt rồi mới chạy 9 ZIP còn lại.
+- Các đợt sau bạn cứ gửi ZIP như lần này. Kéo thả trong web vẫn có cho Admin khi cần thay lẻ một sân.
 
 ## Phần 2 — Quy tắc và duyệt
 - Với các trang chữ, web gợi ý danh sách "điều có thể thành quy tắc", mỗi dòng kèm đoạn trích nguyên văn và số trang.
@@ -80,15 +80,14 @@ Flight Supervisor (theo chuyến):
 - Mục đỏ có nút Verify như các mục hiện tại; Verify xong chuyển xanh kèm "!".
 
 ## Thứ tự làm
-1. Kho tài liệu (tải file lớn, chia theo sân) + xem trang + nút Tài liệu trên thẻ sân, thử với 3 file mẫu rồi file 256 MB của bạn.
+1. Kho tài liệu + xem trang + nút Tài liệu trên thẻ sân; nạp `charts_10`, kiểm tra, rồi nạp đủ 809 sân.
 2. Gợi ý và duyệt quy tắc, cảnh báo trong Flight Planning.
 3. Mục AIRPORT DOC trong Validation của Flight Supervisor.
-4. Sau khi bạn dùng thử ổn mới nạp cả bộ vài GB.
 
 ## Chi tiết kỹ thuật
 - Lưu file: bucket riêng tư mới (giới hạn 500 MB/file), trình duyệt tải thẳng lên kho theo kiểu nối tiếp từng đoạn (resumable), không đi qua máy chủ để tránh giới hạn bộ nhớ. Xem trang qua đường dẫn ký ngắn hạn; mọi lối đọc đều qua `assertDispatcher`.
-- Trợ lý PC: thêm loại việc mới trong `pc-agent/pc_agent.py` (theo `pc-agent/AGENTS.md`), xin đường dẫn tải ký sẵn qua kênh `PC_AGENT_TOKEN` hiện có rồi đẩy file thẳng lên kho; so mã băm để không đẩy lại file cũ. Trợ lý PC tự cập nhật nên không cần cài lại.
-- Tách chữ theo trang: file do Trợ lý PC đẩy thì tách ngay trên máy đó; file kéo thả thì tách trong trình duyệt. Kết quả gửi về máy chủ theo lô nhỏ.
+- Nạp hàng loạt: script chạy một lần phía mình đọc ZIP, đẩy PDF vào bucket và ghi `airport_docs`/`airport_doc_pages`; chạy lại không tạo bản trùng (so mã băm file).
+- Tách chữ theo trang: file nạp hàng loạt thì tách trong script; file kéo thả thì tách trong trình duyệt, gửi về máy chủ theo lô nhỏ.
 - Bảng mới (RLS: dispatcher đọc, admin ghi):
   - `airport_docs`: icao, nguồn (Jeppesen/AIP), đường dẫn file, số trang, ngày tải, người tải.
   - `airport_doc_pages`: doc, icao của trang, số trang, loại, mã trang, ngày hiệu lực, chữ, mã băm nội dung.
@@ -101,7 +100,8 @@ Flight Supervisor (theo chuyến):
 ## Lưu ý
 - Tài liệu Jeppesen có bản quyền theo hợp đồng của hãng: file chỉ nằm trong kho riêng tư, chỉ tài khoản Dispatcher đăng nhập mới mở được, không có đường dẫn công khai.
 - Trang không có chữ (hình quét) vẫn xem được nhưng không tìm chữ và không gợi ý quy tắc được.
-- Vài GB sẽ làm tăng dung lượng lưu trữ của Lovable Cloud; nên nạp theo nhóm sân đang khai thác trước.
+- Khoảng 1,9 GB PDF sẽ làm tăng dung lượng lưu trữ của Lovable Cloud.
+- Gợi ý quy tắc cho 809 sân không chạy hàng loạt: chỉ chạy khi Admin mở một sân và bấm gợi ý, để không tốn chi phí cho sân không bay.
 
 ## Ý tưởng thêm (không nằm trong bản đầu)
 - Báo "tài liệu quá hạn" khi ngày hiệu lực cũ hơn một chu kỳ.
