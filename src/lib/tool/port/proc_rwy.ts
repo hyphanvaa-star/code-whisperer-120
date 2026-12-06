@@ -118,6 +118,8 @@ export function learnProcRwy(book: ProcRwyBook, icao: string, pairs: ProcRwyPair
     // Learned sources only ever widen: one text may name a single runway of a procedure that serves several,
     // and a narrowed list would raise a false "runway closed" alarm.
     if (cur && cur.src === src && src !== 'manual' && cur.kind === p.kind) rwys = [...cur.rwys, ...rwys];
+    // A NOTAM naming one runway of a procedure the chart book knows keeps the chart's runways as well.
+    else if (cur && cur.src === 'chart' && src === 'notam' && (!cur.kind || cur.kind === p.kind)) rwys = [...cur.rwys, ...rwys];
     rwys = [...new Set(rwys)].sort();
     if (!cur && Object.keys(apt).length >= MAX_PER_AIRPORT) continue;
     if (cur && cur.src === src && cur.kind === p.kind && cur.rwys.join() === rwys.join()) continue;

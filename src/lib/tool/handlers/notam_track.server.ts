@@ -315,7 +315,7 @@ export const routes: Routes = {
     const flight = await findFlight(fid);
     if (!flight) return { error: `Không tìm thấy chuyến fid=${fid}.` };
     try {
-      const procRwy = await loadProcRwy(ctx), procRwyWas = JSON.stringify(procRwy);
+      const procRwy = await loadProcRwy(ctx, [flight.dep_icao, flight.dest_icao]), procRwyWas = JSON.stringify(procRwy);
       const result = await run(flight, {
         procRwy,
         chart: await getJson<Chart | null>(ctx, 'notam.vnchart', null),
@@ -352,7 +352,7 @@ export const routes: Routes = {
       };
     }
     try {
-      const procRwy = await loadProcRwy(ctx), procRwyWas = JSON.stringify(procRwy);
+      const procRwy = await loadProcRwy(ctx, flights.flatMap(f => [f.dep_icao, f.dest_icao])), procRwyWas = JSON.stringify(procRwy);
       const result = await runDomesticFleet(flights, {
         procRwy,
         chart: await getJson<Chart | null>(ctx, 'notam.vnchart', null),
