@@ -4,6 +4,63 @@ type HoverBrief = { icao?: string; iata?: string; name?: string; country?: strin
 type HoverPack = { role?: string; when?: string } | null | undefined;
 type HoverMark = { level: string; why: string } | null | undefined;
 
+/** Read only the airport token under the pointer, never a fragment or route flag. */
+export function enrouteAirportAt(text: string, index: number): string {
+  for (const match of text.matchAll(/[^/\s,;]+/g)) {
+    const start = match.index;
+    if (index >= start && index < start + match[0].length) {
+      return /^[A-Z]{3,4}$/i.test(match[0]) ? match[0].toUpperCase() : "";
+    }
+  }
+  return "";
+}
+
+const ENROUTE = `
+var ftEnrouteAirportAt = ${enrouteAirportAt.toString()};
+function ftEnrouteBox(st){
+  const td = ftBox(st, "route", true), inp = td.querySelector("input");
+  if(!inp) return td;
+  td.dataset.ftEnrouteHover = "1";
+  let active = "", lastEvent = null;
+  const current = () => ftTafPlace(st, active, "RALT");
+  td._ftTipPack = current;
+  const clear = () => { active = ""; delete td.dataset.ftHoverCode; hideTafTip(); };
+  const paint = () => {
+    if(active && td.isConnected && td.matches(":hover")) ftShowAirportTip(lastEvent, td, current(), "Chưa có TAF cho sân này; bấm TAF để cập nhật.");
+  };
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  inp.addEventListener("mousemove", ev => {
+    if(ev.buttons || !ctx) { clear(); return; }
+    const css = getComputedStyle(inp), rect = inp.getBoundingClientRect();
+    ctx.font = css.font || [css.fontWeight, css.fontSize, css.fontFamily].join(" ");
+    const left = parseFloat(css.paddingLeft) + parseFloat(css.borderLeftWidth);
+    const right = parseFloat(css.paddingRight) + parseFloat(css.borderRightWidth);
+    const width = rect.width - left - right, full = ctx.measureText(inp.value).width;
+    const align = css.textAlign;
+    const offset = full < width ? (align === "center" ? (width-full)/2 : align === "right" || align === "end" ? width-full : 0) : 0;
+    const x = ev.clientX - rect.left - left - offset + inp.scrollLeft;
+    let index = -1;
+    if(x >= 0 && x < full) {
+      for(let i = 0; i < inp.value.length; i++) if(ctx.measureText(inp.value.slice(0,i+1)).width > x) { index=i; break; }
+    }
+    const code = ftEnrouteAirportAt(inp.value, index);
+    lastEvent = ev;
+    if(!code) { clear(); return; }
+    if(code === active) { moveTafTip(ev); return; }
+    active = code; td.dataset.ftHoverCode = code;
+    inp.removeAttribute("title"); inp.removeAttribute("data-tip");
+    paint();
+    if(!current()) {
+      if(!window.__ftTafPending) window.__ftTafPending = ftBindTaf(false, true).finally(() => { window.__ftTafPending = null; });
+      window.__ftTafPending.then(() => { if(active === code) paint(); }).catch(() => {});
+    }
+  });
+  td.addEventListener("mouseleave", clear);
+  ["pointerdown","input","keydown"].forEach(name => inp.addEventListener(name, clear));
+  return td;
+}
+`;
+
 // The three builders below are self-contained: they are injected into the tool page via toString().
 /** Colours a TAF for reading only: change groups start a new line; the hit segments keep their own highlight. */
 export function tafHtml(segs: TafSeg[], raw: string): string {
@@ -119,6 +176,7 @@ const STYLE = `<style>
 export function patchKhbAirportHoverPage(html: string): string {
   return html
     .replace('function ftWatchTaf(el, source){', `function ftAirportCode(el){
+  if(el && el.dataset && el.dataset.ftEnrouteHover) return el.dataset.ftHoverCode || "";
   const inp = el && el.querySelector ? el.querySelector("input") : null;
   const code = String(inp ? inp.value : (el && el.textContent) || "").trim().toUpperCase();
   return /^[A-Z]{3,4}$/.test(code) ? code : "";
@@ -168,5 +226,9 @@ function ftWatchTaf(el, source, limits){
     .replace('ftWatchTaf(arrCell, () => ftTafPlace(st, st.arr, "ETA"));', 'ftWatchTaf(arrCell, () => ftTafPlace(st, st.arr, "ETA"), () => ftLimHits(st).arr);')
     .replace('  if(why.length) inp.title = why.join("\\n");', '  if(inp.closest("[data-ft-airport-hover]")){ inp.removeAttribute("title"); inp.removeAttribute("data-tip"); return; }\n  if(why.length) inp.title = why.join("\\n");')
     .replace('  if(!t || !t.closest) return;\n  if(t.closest("#wrapGeneral', '  if(!t || !t.closest) return;\n  if(t.closest("[data-ft-airport-hover]")) return;\n  if(t.closest("#wrapGeneral')
+    .replaceAll('tr.appendChild(ftBox(st, "route", true));', 'tr.appendChild(ftEnrouteBox(st));')
+    .replaceAll('blank.appendChild(ftBox(pending, "route", true));', 'blank.appendChild(ftEnrouteBox(pending));')
+    .replace('function ftWatchTaf(el, source, limits){', () => ENROUTE + '\nfunction ftWatchTaf(el, source, limits){')
+    .replace('if(t.closest("[data-ft-airport-hover]")) return;', 'if(t.closest("[data-ft-airport-hover],[data-ft-enroute-hover]")) return;')
     .replace('</head>', () => STYLE + '</head>');
 }
