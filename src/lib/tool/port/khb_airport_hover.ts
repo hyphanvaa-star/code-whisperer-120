@@ -239,6 +239,9 @@ function ftWatchTaf(el, source, limits){
     .replace('  if(why.length) inp.title = why.join("\\n");', '  if(inp.closest("[data-ft-airport-hover]")){ inp.removeAttribute("title"); inp.removeAttribute("data-tip"); return; }\n  if(why.length) inp.title = why.join("\\n");')
     .replace('  if(!t || !t.closest) return;\n  if(t.closest("#wrapGeneral', '  if(!t || !t.closest) return;\n  if(t.closest("[data-ft-airport-hover]")) return;\n  if(t.closest("#wrapGeneral')
     .replace('alt2: st.alt2 || ""});', 'alt2: st.alt2 || "", ralts: ftEnrouteAirports(st.route)});')
+    // A newer TAF download must reach the saved per-row packs even when no row changed.
+    .replace('const tafSig = JSON.stringify(specs);', 'const tafSig = JSON.stringify(specs) + "|" + (window.__ftTafStamp || "");')
+    .replace('function paintTafAge(iso){', 'function paintTafAge(iso){\n  if(iso && window.__ftTafStamp !== iso){ window.__ftTafStamp = iso; setTimeout(function(){ if(typeof ftBindTaf === "function") ftBindTaf(false).catch(function(){}); }, 1500); }')
     .replaceAll('tr.appendChild(ftBox(st, "route", true));', 'tr.appendChild(ftEnrouteBox(st));')
     .replaceAll('blank.appendChild(ftBox(pending, "route", true));', 'blank.appendChild(ftEnrouteBox(pending));')
     .replace('function ftWatchTaf(el, source, limits){', () => ENROUTE + '\nfunction ftWatchTaf(el, source, limits){')
