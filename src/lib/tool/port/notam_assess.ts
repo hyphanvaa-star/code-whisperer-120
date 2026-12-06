@@ -575,6 +575,10 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
     if (AD_SURFACE.test(E) || /\bGROUND\s+MAN(?:OE|E)UV/.test(E) || /^QM[XPAN]/.test(qCodeOf(n)))
       return no("AD-SURFACE-" + role, `Đường lăn/bãi đỗ tại sân dự bị ${code} — không liên quan RWY.`);
   }
+  // 2c a closed runway at any airport of the flight (DEP/ARR/alternates) decides by itself, before the
+  // AIP SUP, minima and procedure rules: it is never left to manual check, whatever else the text cites.
+  if (isAirport && (RWY_CLSD.test(E) || qCodeOf(n) === "QMRLC"))
+    return airportHitC(code, f, "RWY-CLOSED", `Đóng đường băng tại sân ${role} ${code}.`);
   // 3 AIP SUP / AMDT trigger
   // An aerodrome ground NOTAM that cites an AIP SUP is still graded by what it closes (stand/apron/TWY/RWY/AD).
   const groundAd = isAerodromeGround(n, E);
@@ -772,10 +776,6 @@ function spatialMatchOne(n: Notam, code: string, kind: string, f: AssessFlight, 
       return airportHitC(code, f, "AIRPORT-MOVEMENT", "Đóng toàn bộ taxiway/apron/đường lăn — ảnh hưởng di chuyển trên sân.");
     if (!hardOnly && !RWY_CLSD.test(E)) return brief("BRIEFING-INFO", "Đóng một phần stand/apron/taxiway, sân còn đường khác — briefing.");
   }
-  // 17b a closed runway at any airport of the flight (DEP/ARR/alternates) is always an airport hit:
-  // never left to manual check or measured off the route, even when the remaining runways are unknown.
-  if (isAirport && (RWY_CLSD.test(E) || qCodeOf(n) === "QMRLC"))
-    return airportHitC(code, f, "RWY-CLOSED", `Đóng đường băng tại sân ${role} ${code}.`);
   // 18-22 geometry
   const isObst = /\b(OBST|OBSTACLE|CRANE|MAST|TOWER|POLE|CHIMNEY|ANTENNA|WIND TURBINE)\b/.test(E);
   const isUa = /\b(UA|UAS|UAV|RPAS|DRONE|DRONES|PJE|PARACHUT\w*|BALLOON|KITE)\b/.test(E);
@@ -1007,10 +1007,15 @@ function assessSpatial(n: Notam, code: string, kind: string, f: AssessFlight, cf
   reasons.push(sp.reason);
   if (sp.matched === false) return out("NO IMPACT", sp.type);
   if (sp.matched === null) return out("NEED MANUAL CHECK", sp.type);
-  if (sched.unsupported.length) { reasons.push(`Lịch D) có phần chưa hiểu: ${sched.unsupported.join(" ")}.`); return out("NEED MANUAL CHECK", sp.type); }
+  // A closed runway is graded by item D when it can be read, else by B)–C): never parked in manual check.
+  const rwyShut = sp.type === "RWY-CLOSED";
+  const dUnread = rwyShut && sched.unsupported.length > 0;
+  if (dUnread) reasons.push(`Lịch D) có phần chưa đọc được (${sched.unsupported.join(" ")}) — đóng RWY tính theo giờ B)–C).`);
+  else if (sched.unsupported.length) { reasons.push(`Lịch D) có phần chưa hiểu: ${sched.unsupported.join(" ")}.`); return out("NEED MANUAL CHECK", sp.type); }
+  const schedUse: Schedule = dUnread ? { clauses: [], exc: null, unsupported: [], always: true } : sched;
 
   // 4 altitude
-  if (sp.type !== "BRIEFING-INFO" && sp.type !== "CHART-ROUTE-RESTRICTION") {
+  if (sp.type !== "BRIEFING-INFO" && sp.type !== "CHART-ROUTE-RESTRICTION" && !rwyShut) {
     const band = notamBand(n);
     const fr = sp.flRange ?? (sp.fl !== undefined && sp.fl !== null ? [sp.fl, sp.fl] as [number, number] : null);
     const firKeys = Object.keys(f.firs);
@@ -1055,7 +1060,7 @@ function assessSpatial(n: Notam, code: string, kind: string, f: AssessFlight, cf
   const active = (t: Date): Tri => {
     if (b && t < b) return false;
     if (c && t > c) return false;
-    return scheduleActiveAt(sched, t, pos);
+    return scheduleActiveAt(schedUse, t, pos);
   };
   let es = sp.expStart ?? null, ee = sp.expEnd ?? null;
   const at = sp.at ?? null;
@@ -1085,6 +1090,7 @@ function assessSpatial(n: Notam, code: string, kind: string, f: AssessFlight, cf
     }
     if (r === null) unknown = true;
   }
+  if (unknown && rwyShut) { reasons.push("Không tính được lịch D) tại giờ khai thác — đóng RWY tính theo giờ B)–C)."); return out("CRITICAL", sp.type, 0); }
   if (unknown) { reasons.push("Có phút không tính được lịch hoạt động."); return out("NEED MANUAL CHECK", sp.type); }
   reasons.push(`Không hoạt động trong giờ bay qua (kể cả trễ ${maxD}′).`);
   return out("NO IMPACT", sp.type);

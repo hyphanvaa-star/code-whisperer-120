@@ -496,11 +496,9 @@ export function verdictOf(
   })).filter(s => s.key !== "alt" || s.hit);
   const ofpHard = ofp.filter((r) => r.soft !== true);
   const status =
-    ad.length || rows.alt.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length || rwyClash
+    ad.length || rows.alt.length || rows.vip.length || area.length || route.length || ofpHard.length || sid.length || rwyClash || rwy.length
       ? "risk"
-      : rwy.length
-        ? "wait"
-        : "clear";
+      : "clear";
   return {
     callsign: cs,
     tracked: true,

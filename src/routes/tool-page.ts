@@ -2815,6 +2815,7 @@ function ftRender(){
     // Summary comes from the original per-flight verdict pipeline, never raw map hits.
     .replace(/\/\/ Tóm tắt cả ca quốc nội:[\s\S]*?(?=function nmPaintVerdict\(\))/, '')
     .replace(/    let fleet = \(nmData && nmData\.fleet_verdict\) \|\| null;\s*if\(fleet && !\(fleet\.sections \|\| \[\]\)\.length\)\{[\s\S]*?\n    \}/, '    const fleet = (nmData && nmData.fleet_verdict) || null;')
+    .replace('    if(rwy.length && !ad.length && status === "clear") status = "wait";', '    if(rwy.length) status = "risk";')
     .replace('function nmBuildVerdict(){', () => `const nmAssessedVerdict = ${assessedVerdict.toString()};\nfunction nmBuildVerdict(){`)
     .replace('    if(graded.size){', '    if(graded.size && !v.tracked){')
     .replace('  const tracked = !!(nmTrackData && String(tf.id || "") === id);', '  const tracked = !!(nmTrackData && String(tf.id || "") === id);\n  if(tracked && nmTrackData.verdict && (nmTrackData.verdict.sections || []).length){\n    const current = nmTrackData.tuned ? nmAssessedVerdict(nmTrackData.verdict, nmTrackData.places || [], nmClassifyEffect) : nmTrackData.verdict;\n    return Object.assign({}, current, {callsign:f.callsign, dep:f.dep, dest:f.dest});\n  }')
@@ -3594,7 +3595,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.77')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.78')
+    // V 8.78: NOTAM đóng RWY tại sân của chuyến luôn CRITICAL (xét lịch D, không đọc được D thì theo B–C, không chờ AIP SUP); Thông tin chung hiện đúng số RWY và báo mức critical.
     // V 8.77: màu giao diện chọn ở nút ĐÊM lưu theo tài khoản, mở web ở máy nào cũng tự hiện; rê qua ô Mặc định không còn xoá màu đã lưu.
     // V 8.76: thẻ rê chuột sân bay nhận cả sân nước ngoài (IATA → ICAO qua từ điển), thiết kế lại thẻ sân bay và khối TAF tô màu.
     // V 8.72: chỉ còn tên PHAN THANH HY được tô đỏ đặc biệt ở cột DSP (bỏ BUI T H NHUNG).

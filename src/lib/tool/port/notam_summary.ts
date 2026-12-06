@@ -30,8 +30,15 @@ export function assessedVerdict(
       }
       const tags = classify(n, place);
       const text = [n.e_field, n.text].join(' ').toUpperCase();
-      const runwayMatch = text.match(/\bRWY\s+([\dLRC/ ,]+?)(?=\s+(?:CLSD|CLOSED|NOT)|[.\n]|$)/);
-      const runwayValue = (runwayMatch?.[1] || '').trim() || '?';
+      // Every designator written after RWY/RUNWAY, whatever stands between it and the closing word
+      // ("RWY 10R/28L TEMPO CLSD", "SOUTH RWY (RWY 07R/25L) CLOSED"). Self-contained: inlined into the page.
+      const runwayLabels: string[] = [];
+      for (const chunk of text.matchAll(/\b(?:RWY|RUNWAY)S?\s*((?:(?!RWY|RUNWAY)[0-9LCR/, AND&-]){1,40})/g)) {
+        const des = (chunk[1] || '').match(/\b\d{2}[LCR]?\b/g) || [];
+        const label = des.join('/');
+        if (label && !runwayLabels.includes(label)) runwayLabels.push(label);
+      }
+      const runwayValue = runwayLabels.join(', ') || '?';
       for (const tag of tags) {
         const section = categories[tag];
         if (!section || (['ad', 'rwy'].includes(section) && String(place.kind).toUpperCase() !== 'A')) continue;
@@ -76,7 +83,7 @@ export function assessedVerdict(
   });
   // Route FL-limit rows are informational: they never make the flight "risk" on their own.
   const hard = (s: (typeof sections)[number]) => s.key === 'ats' ? (s.rows || []).some(r => !r.soft) : s.hit;
-  const risk = sections.some(s => ['ad', 'alt', 'vip', 'area', 'ats', 'sidstar'].includes(s.key) && hard(s));
-  const runway = sections.some(s => s.key === 'rwy' && s.hit);
-  return { ...base, sections, status: risk ? 'risk' : runway ? 'wait' : 'clear', items: [...(base.items || []), ...items] };
+  // A closed runway at one of the flight's airports is a critical finding like a closed aerodrome.
+  const risk = sections.some(s => ['ad', 'rwy', 'alt', 'vip', 'area', 'ats', 'sidstar'].includes(s.key) && hard(s));
+  return { ...base, sections, status: risk ? 'risk' : 'clear', items: [...(base.items || []), ...items] };
 }

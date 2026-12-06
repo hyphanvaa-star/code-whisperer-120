@@ -17,7 +17,7 @@ describe('Post-assessment NOTAM summary', () => {
       ['RJBB', 'B2961/26', '06R/24L'], ['RJTT', 'J2241/26', '16L/34R'], ['RJTT', 'J2240/26', '04/22'],
     ]);
     expect(v.sections[1].hit).toBe(false);
-    expect(v.status).toBe('wait');
+    expect(v.status).toBe('risk');
   });
   it('removes only the no-impact notice, preserving the other runway and other airport', () => {
     const first = assessedVerdict(base, [{ code: 'RJTT', kind: 'A', notams: notices }], classifyEffect);
@@ -38,5 +38,16 @@ describe('Post-assessment NOTAM summary', () => {
     const cleared = assessedVerdict(base, [{ code: 'RJBB', dropped: [{ ident: 'B2961/26', level: 'NO IMPACT' }] }], classifyEffect);
     expect(cleared.sections[0].hit).toBe(false);
     expect(cleared.status).toBe('clear');
+  });
+  it('names the closed runway whatever stands between it and the closing word', () => {
+    const v = assessedVerdict({ status: 'clear', sections: [{ key: 'rwy', hit: false, rows: [] }] }, [
+      { code: 'VVPQ', kind: 'A', notams: [{ ident: 'A4495/26', qsubj: 'MR', qcond: 'LC', level: 'CRITICAL',
+        e_field: 'RWY 10R/28L TEMPO CLSD.\nREF AIRAC AIP SUP 54/26 WEF 29 OCT 2026.',
+        text: 'APT 2611211537 A4495/26 RWY CLOSED\nQ)VVHM/QMRLC/IV/NBO/A/0/999/1010N10359E\nE)RWY 10R/28L TEMPO CLSD.' }] },
+      { code: 'VHHH', kind: 'A', notams: [{ ident: 'A2833/26', qsubj: 'MR', qcond: 'LC', level: 'CRITICAL',
+        e_field: 'SOUTH RWY (RWY 07R/25L) CLOSED FOR MAINT' }] },
+    ], classifyEffect);
+    expect(v.sections[0]?.rows?.map(r => [r.icao, r.value])).toEqual([['VVPQ', '10R/28L'], ['VHHH', '07R/25L']]);
+    expect(v.status).toBe('risk');
   });
 });

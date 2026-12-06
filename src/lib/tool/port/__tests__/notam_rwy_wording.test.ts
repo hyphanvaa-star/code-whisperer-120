@@ -92,3 +92,38 @@ describe("the three reported NOTAMs no longer land in manual check", () => {
     expect(r.level).toBe("NO IMPACT");
   });
 });
+
+describe("a closed runway at the flight's airport is never left to manual check", () => {
+  const etd = new Date("2026-12-06T02:00:00Z"), eta = new Date("2026-12-06T04:00:00Z");
+  const f: AssessFlight = {
+    etd, eta, roles: { VVTS: "DEP", VVPQ: "ARR", VHHH: "ALT" }, firs: {},
+    points: [], tokens: new Set(), sid: "DALAP1A", star: null, acType: "A321",
+  };
+  const run = (n: Record<string, unknown>, code: string) =>
+    assessNotam({ start: "2026-12-01 00:00", end: "2026-12-31 23:59", ...n }, code, "AD", f, DEFAULT_ASSESS_CFG);
+  it("AIP SUP reference and missing Q-line limits do not hold it back", () => {
+    const r = run({ e_field: "RWY 10R/28L TEMPO CLSD.\nREF AIRAC AIP SUP 54/26 WEF 29 OCT 2026." }, "VVPQ");
+    expect([r.level, r.match_type]).toEqual(["CRITICAL", "RWY-CLOSED"]);
+  });
+  it("Q-code runway closure citing an AIP SUP in other words is still a closure", () => {
+    const r = run({ text: "Q)VVHM/QMRLC/IV/NBO/A/0/999/1010N10359E", e_field: "SOUTH RUNWAY WORKS. REF AIP SUP 54/26" }, "VVPQ");
+    expect([r.level, r.match_type]).toEqual(["CRITICAL", "RWY-CLOSED"]);
+  });
+  it("item D is checked first: closed outside the flight's hours is NO IMPACT", () => {
+    const r = run({ d_field: "DAILY 1500-2000", e_field: "RWY 10R/28L CLSD. REF AIP SUP 54/26" }, "VVPQ");
+    expect(r.level).toBe("NO IMPACT");
+  });
+  it("item D active at arrival is CRITICAL", () => {
+    const r = run({ d_field: "DAILY 0300-0600", e_field: "RWY 10R/28L CLSD. REF AIP SUP 54/26" }, "VVPQ");
+    expect(r.level).toBe("CRITICAL");
+  });
+  it("an unreadable item D falls back to B)-C) instead of manual check", () => {
+    const r = run({ d_field: "ODD DAYS 0100-0500", e_field: "RWY 10R/28L CLSD" }, "VVPQ");
+    expect(r.level).toBe("CRITICAL");
+    expect(r.reasons.join(" ")).toContain("B)–C)");
+  });
+  it("mentioning a SID or minima beside the closure does not turn it into manual check", () => {
+    expect(run({ e_field: "RWY 25L/07R CLSD. SID DALAP1A AND LUNAR1B NOT AVBL." }, "VVTS").match_type).toBe("RWY-CLOSED");
+    expect(run({ e_field: "RWY 07R/25L CLOSED. LDG MINIMA RWY 07L CHANGED." }, "VHHH").level).not.toBe("NEED MANUAL CHECK");
+  });
+});

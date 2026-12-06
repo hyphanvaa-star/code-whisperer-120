@@ -20,11 +20,11 @@ describe("closed runway vs the flight's own SID", () => {
     const v = run("RWY 07L/25R CLSD DUE TO WIP", book);
     expect(rwyRows(v)).toHaveLength(1);
     expect(rwyRows(v)[0]?.value).not.toContain("DALAP1A");
-    expect(v.status).toBe("wait");
+    expect(v.status).toBe("risk"); // a closed runway is critical by itself
   });
-  it("stays as before without a known pairing", () => {
+  it("names no procedure without a known pairing", () => {
     const v = run("RWY 07L/25R AND RWY 07R/25L CLSD DUE TO WIP");
     expect(rwyRows(v)[0]?.value).not.toContain("DALAP1A");
-    expect(v.status).toBe("wait");
+    expect(v.status).toBe("risk"); // a closed runway is critical by itself
   });
 });
