@@ -51,6 +51,9 @@ function ftKeepApply(state){
   ftApplying = true;
   try{ ftRender(); }finally{ ftApplying = false; }
   try{ ftCountLine(); }catch(e){}
+  // A restored workspace carries the TAF packs saved with it; force the next TAF bind to refetch instead of trusting them.
+  window.__ftTafSig = null;
+  if(typeof ftBindTaf === "function" && ftRows.some(Boolean)) setTimeout(function(){ ftBindTaf(false).catch(function(){}); }, 0);
 }
 function ftKeepLocal(){
   const uid = ftKeepUid(); if(!uid || uid !== ftKeepOwner) return null;

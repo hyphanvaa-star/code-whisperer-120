@@ -23,21 +23,27 @@ function screen(saved:Saved = {state:null,revision:0}, cache:unknown = null) {
     if(hold) await held;
     return {ok:true,json:async()=>({owner:'jack',ok:true,...saved})};
   });
-  const env={window:{parent,addEventListener:vi.fn()},document,localStorage:{getItem:(k:string)=>storage.get(k)||null,setItem:(k:string,v:string)=>storage.set(k,v),removeItem:(k:string)=>storage.delete(k)},
+  const bind=vi.fn(async()=>{});
+  const env={window:{parent,__ftTafSig:'old',addEventListener:vi.fn()},document,localStorage:{getItem:(k:string)=>storage.get(k)||null,setItem:(k:string,v:string)=>storage.set(k,v),removeItem:(k:string)=>storage.delete(k)},
     fetch,setTimeout,clearTimeout,setInterval,location:{reload:vi.fn()},confirm:()=>true,$:(s:string)=>document.querySelector(s),
-    ftRender:()=>{},ftCountLine:()=>{},
+    ftRender:()=>{},ftCountLine:()=>{},ftBindTaf:bind,
   };
   const factory=new Function(...Object.keys(env), `let ftRows=[],ftEdit={},ftBlank={},ftPldOn=false,ftApplying=false;${KHB_KEEP_SCRIPT}
     return {restore:ftKeepRestore,save:ftKeepSave,clear:()=>{ftRows=[];ftEdit={};ftBlank={};ftKeepClear();},
       edit:(state)=>{ftRows=state.rows||[];ftEdit=state.edit||{};ftBlank=state.blank||{};ftKeepLater();},
       snapshot:ftKeepSnapshot,dirty:()=>ftKeepDirty,ready:()=>ftKeepReady,conflict:()=>ftKeepConflict};`);
   const api=factory(...Object.values(env)) as {restore:()=>Promise<void>;save:()=>Promise<void>;clear:()=>void;edit:(s:Record<string,unknown>)=>void;snapshot:()=>Record<string,unknown>;dirty:()=>boolean;ready:()=>boolean;conflict:()=>boolean};
-  return {api,posts,storage,saved,setUid:(s:string)=>{uid=s;},setOnline:(v:boolean)=>{online=v;},hold:()=>{hold=true;},release:()=>resolveGet?.(null)};
+  return {api,bind,win:env.window as {__ftTafSig:unknown},posts,storage,saved,setUid:(s:string)=>{uid=s;},setOnline:(v:boolean)=>{online=v;},hold:()=>{hold=true;},release:()=>resolveGet?.(null)};
 }
 const draft={rows:[{id:849,flt:'849',date:'25/11/26',dep:'SGN',arr:'DAD'}],edit:{849:{pay:'21500',pldManual:true,rmk:'JACK note',chg:{reg:{from:'VN-A648',to:'VN-A580',src:'both',fbOk:false}}}},blank:{}};
 describe('KHB reopen and safe cloud persistence',()=>{
   beforeEach(()=>vi.useFakeTimers());
   afterEach(()=>{vi.clearAllTimers();vi.useRealTimers();});
+  it('refetches TAF after a restore so saved packs without enroute alternates are not trusted',async()=>{
+    const s=screen({state:draft,revision:3});await s.api.restore();
+    expect(s.win.__ftTafSig).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);expect(s.bind).toHaveBeenCalledWith(false);
+  });
   it('restores from the account on a different machine with no local cache',async()=>{
     const s=screen({state:draft,revision:3});await s.api.restore();
     expect(s.api.snapshot()).toMatchObject(draft);expect(s.posts).toHaveLength(0);
