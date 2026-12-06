@@ -42,6 +42,12 @@ Ví dụ lấy từ chính 3 file:
 - Một PDF chứa nhiều sân: web đọc mã sân in trên từng trang (ví dụ "YMML/MEL") để tự chia trang về đúng sân; trang không nhận ra mã sân được liệt kê riêng để Admin gán tay.
 - File ZIP chứa nhiều PDF: web tự mở ra và nạp từng PDF bên trong.
 
+### Cách đưa file lên (bạn không phải tự tải)
+- **Chính: Trợ lý PC tự đẩy.** Bạn chỉ chép PDF vào một thư mục trên máy (ví dụ `D:\AIRPORT_DOCS`). Trợ lý PC tự phát hiện file mới hoặc file đổi, đẩy lên kho theo từng đoạn, không giới hạn 20 MB, rớt mạng thì đẩy tiếp. Mục Airport Docs hiện tiến độ: đã lên / đang lên / lỗi.
+- **Phụ: gửi qua chat cho mình.** File nào dưới 20 MB (tối đa 10 file mỗi lần) bạn gửi vào chat, mình đưa thẳng vào kho. 3 file mẫu sẽ được nạp theo cách này.
+- Kéo thả trong web vẫn có để dùng khi cần, không bắt buộc.
+- File 256 MB không đi qua chat được; đi theo đường Trợ lý PC.
+
 ## Phần 2 — Quy tắc và duyệt
 - Với các trang chữ, web gợi ý danh sách "điều có thể thành quy tắc", mỗi dòng kèm đoạn trích nguyên văn và số trang.
 - Admin duyệt từng dòng: **Bỏ qua**, **Lưu ý** (chỉ hiện chữ), hoặc **Cảnh báo có điều kiện**.
@@ -81,7 +87,8 @@ Flight Supervisor (theo chuyến):
 
 ## Chi tiết kỹ thuật
 - Lưu file: bucket riêng tư mới (giới hạn 500 MB/file), trình duyệt tải thẳng lên kho theo kiểu nối tiếp từng đoạn (resumable), không đi qua máy chủ để tránh giới hạn bộ nhớ. Xem trang qua đường dẫn ký ngắn hạn; mọi lối đọc đều qua `assertDispatcher`.
-- Tách chữ theo trang chạy trong trình duyệt lúc tải lên, gửi về máy chủ theo lô nhỏ.
+- Trợ lý PC: thêm loại việc mới trong `pc-agent/pc_agent.py` (theo `pc-agent/AGENTS.md`), xin đường dẫn tải ký sẵn qua kênh `PC_AGENT_TOKEN` hiện có rồi đẩy file thẳng lên kho; so mã băm để không đẩy lại file cũ. Trợ lý PC tự cập nhật nên không cần cài lại.
+- Tách chữ theo trang: file do Trợ lý PC đẩy thì tách ngay trên máy đó; file kéo thả thì tách trong trình duyệt. Kết quả gửi về máy chủ theo lô nhỏ.
 - Bảng mới (RLS: dispatcher đọc, admin ghi):
   - `airport_docs`: icao, nguồn (Jeppesen/AIP), đường dẫn file, số trang, ngày tải, người tải.
   - `airport_doc_pages`: doc, icao của trang, số trang, loại, mã trang, ngày hiệu lực, chữ, mã băm nội dung.
@@ -97,6 +104,5 @@ Flight Supervisor (theo chuyến):
 - Vài GB sẽ làm tăng dung lượng lưu trữ của Lovable Cloud; nên nạp theo nhóm sân đang khai thác trước.
 
 ## Ý tưởng thêm (không nằm trong bản đầu)
-- Trợ lý PC tự đẩy cả thư mục PDF từ ổ D lên, khỏi kéo thả từng đợt.
 - Báo "tài liệu quá hạn" khi ngày hiệu lực cũ hơn một chu kỳ.
 - Đưa lưu ý sân vào Briefing PDF.
