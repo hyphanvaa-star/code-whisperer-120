@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChartProcRwyBook, chartProcRwyPairs, mergeChartProcRwy } from "../chart_proc_rwy";
+import { airportRwyEnds, buildChartProcRwyBook, chartProcRwyPairs, mergeChartProcRwy } from "../chart_proc_rwy";
 import { learnProcRwy, procRwyConflicts, type ProcRwyBook } from "../proc_rwy";
 
 const page = (...lines: string[]) => ["VVTS/SGN", "", "JEPPESEN", "", ...lines, "", "4000", "CONTOUR", "INTERVALS"].join("\n");
@@ -43,6 +43,22 @@ describe("buildChartProcRwyBook", () => {
     expect(book["VVTS"]?.["PATMA5B"]).toBeUndefined();
     expect(book["VVTS"]?.["XYZ1A"]).toBeUndefined();
     expect(dropped).toBe(1);
+  });
+});
+
+describe("ALL RWYS", () => {
+  const body = page("CLIFT 3 RNAV DEPARTURE", "[CLIFT3]", "(ALL RWYS)");
+  it("reads runway ends from Airport Info fields, leaving out grass and helipads", () => {
+    expect(airportRwyEnds({ "runway.07L.length": "3050 m", "runway.25R.pair": "07L/25R", "runway.7R.width": "45", "runway.09G.length": "600 m", "runway.H1.length": "30 m", "overview.timezone": "ICT" })).toEqual(["07L", "07R", "25R"]);
+  });
+  it("gives the procedure every runway of the airport, and warns only when all of them are closed", () => {
+    const { book } = buildChartProcRwyBook([{ icao: "KBUR", page: 3, kind: "sid", body }], { KBUR: ["08", "15", "26", "33"] });
+    expect(book["KBUR"]?.["CLIFT3"]?.rwys).toEqual(["08", "15", "26", "33"]);
+    expect(procRwyConflicts(book, "KBUR", "DEP", ["CLIFT3"], ["08", "26"])).toEqual([]);
+    expect(procRwyConflicts(book, "KBUR", "DEP", ["CLIFT3"], ["08", "15"]).map(c => c.proc)).toEqual(["CLIFT3"]);
+  });
+  it("still learns nothing when the airport has no runway inventory", () => {
+    expect(buildChartProcRwyBook([{ icao: "KBUR", page: 3, kind: "sid", body }]).book["KBUR"]).toBeUndefined();
   });
 });
 

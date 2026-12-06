@@ -8,13 +8,15 @@
  *
  * pdftotext prints the Jeppesen slashed zero as "~" ("BOPTU ~1D" is BOPTU 01D).
  * Only that block teaches a pairing. Runways mentioned in notes, tables or climb-gradient lines are
- * ignored, "(ALL RWYS)" and unreadable blocks teach nothing, and nothing is guessed from a name suffix.
+ * ignored, unreadable blocks teach nothing, and nothing is guessed from a name suffix. "(ALL RWYS)" stands for
+ * the airport's own runway inventory (Airport Info) and teaches nothing where that inventory is missing.
  */
-import { learnProcRwy, normProcName, rwyList, type ProcKind, type ProcRwyBook, type ProcRwyPair } from './proc_rwy';
+import { learnProcRwy, normProcName, normRwy, rwyList, type ProcKind, type ProcRwyBook, type ProcRwyPair } from './proc_rwy';
 
 export const PROC_RWY_CHART_KEY = 'notam.proc_rwy_chart';
 
 const RWY_LINE = /^\(\s*(?:RWYS?|RUNWAYS?)\s*(\d[0-9LCR ,/&]*?)(?:\s+ONLY)?\s*\)$/;
+const ALL_LINE = /^\(\s*ALL\s+(?:RWYS?|RUNWAYS?)\s*\)$/;
 const HEAD_LINE = /^(?:(?:RNAV|RNP|GNSS|GPS|RADAR|CONVENTIONAL|NON-RNAV|\(?RNAV\)?|\(?GNSS\)?|1|AR)\s+)*(DEPARTURES?|ARRIVALS?)$/;
 const VAR = '(\\d{1,2}[A-Z]?|[A-Z]\\d?)';
 const NAME = `([A-Z]{2,10})\\s${VAR}`;
@@ -32,13 +34,20 @@ const okCode = (c: string) => (/\d/.test(c) || c.length >= 5) && /^[A-Z]/.test(c
 const WORDY_HEAD = /^[A-Z][A-Z .'-]{1,30}?(?:\s\d{1,2}[A-Z]?)?\s+(?:\(?(?:RNAV|RNP|GNSS)\)?\s+)?(DEPARTURES?|ARRIVALS?)$/;
 const JUNK = /^(?:\(?BY ATC\)?|\d{1,5})$/;
 
-export function chartProcRwyPairs(body: string, pageKind = ''): ProcRwyPair[] {
+/** Runway ends of an Airport Info field set ("runway.07L.length" …); grass, water and helipad designators are left out. */
+export function airportRwyEnds(fields: Record<string, unknown> | null | undefined): string[] {
+  const out = new Set<string>();
+  for (const k of Object.keys(fields ?? {})) { const d = k.startsWith('runway.') ? normRwy(k.split('.')[1] ?? '') : ''; if (d) out.add(d); }
+  return [...out].sort();
+}
+
+export function chartProcRwyPairs(body: string, pageKind = '', allRwys: string[] = []): ProcRwyPair[] {
   const lines = String(body ?? '').toUpperCase().split('\n').map(l => l.replace(/~/g, '0').replace(/\s+/g, ' ').trim());
   const out: ProcRwyPair[] = [];
   for (let i = 0; i < lines.length; i++) {
     const rm = RWY_LINE.exec(lines[i] ?? '');
-    if (!rm) continue;
-    const rwys = rwyList(rm[1] ?? '');
+    if (!rm && !ALL_LINE.test(lines[i] ?? '')) continue;
+    const rwys = rm ? rwyList(rm[1] ?? '') : allRwys.map(normRwy).filter(Boolean);
     if (!rwys.length) continue;
     let kind: ProcKind = pageKind === 'sid' ? 'SID' : pageKind === 'star' ? 'STAR' : '';
     const names: string[] = [];
@@ -119,18 +128,19 @@ const TOKEN = /(?<![A-Z0-9])([A-Z]{2,10})\s?(\d{1,2}[A-Z]?)(?![A-Z0-9])|\[\s*([A
 
 /**
  * The whole chart book from the stored SID/STAR pages. A procedure that is also printed on a title page the
- * reader could not take apart (or an "ALL RWYS" page) is left out altogether: a list missing one runway
- * would raise a false "runway closed" alarm, an absent entry raises none.
+ * reader could not take apart (or an "ALL RWYS" page of an airport without a runway inventory) is left out
+ * altogether: a list missing one runway would raise a false "runway closed" alarm, an absent entry raises none.
  */
-export function buildChartProcRwyBook(pages: Iterable<ChartPage>): { book: ProcRwyBook; read: number; unread: number; dropped: number } {
+export function buildChartProcRwyBook(pages: Iterable<ChartPage>, runways: Record<string, string[]> = {}): { book: ProcRwyBook; read: number; unread: number; dropped: number } {
   const book: ProcRwyBook = {}, doubt = new Map<string, Set<string>>();
   let read = 0, unread = 0, dropped = 0;
   for (const p of pages) {
     if (p.kind !== 'sid' && p.kind !== 'star') continue;
     const body = String(p.body ?? '').toUpperCase().replace(/~/g, '0');
-    const pairs = chartProcRwyPairs(body, p.kind);
+    const all = runways[p.icao] ?? [];
+    const pairs = chartProcRwyPairs(body, p.kind, all);
     if (pairs.length) { read++; learnProcRwy(book, p.icao, pairs, 'chart', 'p' + p.page); }
-    if (pairs.length && !/^\(\s*ALL\s+(?:RWYS?|RUNWAYS?)/m.test(body)) continue;
+    if (pairs.length && (all.length || !/^\(\s*ALL\s+(?:RWYS?|RUNWAYS?)/m.test(body))) continue;
     if (!TITLE_RWY.test(body)) continue;
     if (!pairs.length) unread++;
     const known = new Set(pairs.map(x => x.proc));
