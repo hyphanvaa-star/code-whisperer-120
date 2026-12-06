@@ -2,6 +2,7 @@
 import type { Flight, Crew } from "../core/models";
 import { type Sheet, sheetDicts } from "./excelcmp_reader";
 import WORLD_TZ from "../data/world_tz.json";
+import { airportTzOverride } from "./airport_tz";
 
 export interface FieldDef {
   key: string;
@@ -491,7 +492,7 @@ export function excelUtc(rowdict: Record<string, unknown>, mapping: Record<strin
   const dt = excelDt(rowdict, useEtd ? { ...mapping, std: mapping["etd"]! } : mapping);
   if (!dt || !mapping["std"] || !mapping["dep"]) return null;
   const dep = airportCode(rowdict[mapping["dep"]!]);
-  const tz = (WORLD_TZ as Record<string, string>)[dep];
+  const tz = airportTzOverride(dep) || (WORLD_TZ as Record<string, string>)[dep];
   const m = /^([+-])?(\d{1,2}):(\d{2})$/.exec(String(tz || ""));
   if (!m) return null;
   const off = (m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60);

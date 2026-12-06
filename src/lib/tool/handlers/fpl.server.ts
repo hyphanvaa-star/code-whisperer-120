@@ -14,6 +14,7 @@ import routeSeed from "../data/fpl/route_suffix.json";
 import pcrSeed from "../data/pcr_limits.json";
 import * as excelMod from "./excel.server";
 import WORLD_TZ from "../data/world_tz.json";
+import { airportTzOverride } from "../port/airport_tz";
 import { resolveCrewFlight } from '../port/fpl_flight_identity';
 import { withPlanDate } from '../port/plan_date';
 import { exportPayloadItems } from '../port/fpl_payload';
@@ -738,7 +739,8 @@ export const jobs: Jobs = {
 
 /** Departure-airport UTC offset in minutes (bundled world_tz); VN +7 when unknown. */
 export function depOffsetMin(dep: unknown): number {
-  const tz = (WORLD_TZ as Record<string, string>)[String(dep || "").trim().toUpperCase()];
+  const code = String(dep || "").trim().toUpperCase();
+  const tz = airportTzOverride(code) || (WORLD_TZ as Record<string, string>)[code];
   const m = String(tz || "").match(/^([+-]?)(\d{1,2}):(\d{2})$/);
   if (!m) return 420;
   return (m[1] === "-" ? -1 : 1) * (+m[2] * 60 + +m[3]);

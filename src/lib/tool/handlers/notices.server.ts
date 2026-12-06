@@ -69,6 +69,27 @@ export const routes: Routes = {
     return { ok: true };
   },
 
+  /** Airport time-zone corrections: one team copy, admin-only saves, used by every local→UTC conversion. */
+  "GET /api/airport/tz": async (ctx) => {
+    const { cleanTzOverrides } = await import("../port/airport_tz");
+    const doc = await getJson<{ rows?: unknown } | null>(ctx, "airport.tz", null);
+    return { ok: true, rows: cleanTzOverrides(doc?.rows), admin: await isAdmin(ctx) };
+  },
+  "POST /api/airport/tz": async (ctx) => {
+    const { normTzOffset, withTzOverride } = await import("../port/airport_tz");
+    const body = (await ctx.json()) as { icao?: unknown; utc?: unknown };
+    const icao = String(body.icao ?? "").trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(icao)) return { error: "Mã ICAO không hợp lệ." };
+    const raw = String(body.utc ?? "").trim();
+    const off = raw ? normTzOffset(raw) : null;
+    if (raw && !off) return { error: "Múi giờ không hợp lệ — nhập dạng +07:00, +5:30 hoặc -03:00." };
+    const doc = await getJson<{ rows?: unknown } | null>(ctx, "airport.tz", null);
+    const rows = withTzOverride(doc?.rows, icao, off);
+    await setJson(ctx, "airport.tz", { rows });
+    (await import("../airport_tz.server")).airportTzSaved(rows);
+    return { ok: true, rows };
+  },
+
   "POST /api/notices/rules": async (ctx) => {
     try {
       const body = await ctx.json();

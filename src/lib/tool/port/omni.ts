@@ -8,6 +8,7 @@
 // in the UTC getters, same convention as the other ports (taf.ts, notam_check.ts).
 import type { Flight } from "../core/models";
 import WORLD_TZ from "../data/world_tz.json";
+import { airportTzOverride } from "./airport_tz";
 
 export const API = "https://ifs-api.vietjetair.com/bo-api";
 export const WEB = "https://ifs-backoffice.vietjetair.com";
@@ -326,9 +327,10 @@ function after1700z(stdUtc: Date): boolean {
  * (world_tz) — sân lạ như TXN không được rơi về +7 kẻo bốc nhầm bản ghi Omni. */
 export function iataUtcOffsetH(iata: string): number {
   const code = (iata || "").trim().toUpperCase();
+  const fixed = airportTzOverride(code); // Admin sửa trong Database → Airport thắng mọi bảng có sẵn
   const own = IATA_UTC_H[code];
-  if (own !== undefined) return own;
-  const m = /^([+-])?(\d{1,2}):(\d{2})$/.exec(String((WORLD_TZ as Record<string, string>)[code] || ""));
+  if (!fixed && own !== undefined) return own;
+  const m = /^([+-])?(\d{1,2}):(\d{2})$/.exec(String(fixed || (WORLD_TZ as Record<string, string>)[code] || ""));
   if (m) return (m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60);
   return 7;
 }

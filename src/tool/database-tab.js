@@ -167,11 +167,14 @@
     wrap.querySelector("#dbxAirBack").onclick=function(){closePanes();};
     /* ---- Airport: theo quốc gia + Local time ---- */
     var aptRows = window.__airportCatalogue || [], aptCc = "VN", aptTimer = null;
+    /* Múi giờ Admin đã sửa (bản chung cả team): ICAO → "08:00"; máy chủ dùng cùng bảng này khi đổi giờ địa phương sang UTC. */
+    var aptOv = {}, aptAdmin = false, aptEdit = "";
+    function aptOff(r){ return aptOv[r[0]] || r[2]; }
     var ccName = (function(){ var dn=null; try{ dn=new Intl.DisplayNames(["vi"],{type:"region"}); }catch(e){} return function(c){ try{ return (dn&&dn.of(c))||c; }catch(e){ return c; } }; })();
     var aptGroups = {}; aptRows.forEach(function(r){ aptGroups[r[1]]=(aptGroups[r[1]]||0)+1; });
     var aptPane = document.createElement("section");
     aptPane.id = "dbxAptPane"; aptPane.style.display = "none";
-    aptPane.innerHTML = '<div class="dbx-air-toolbar"><button class="btn small" type="button" id="dbxAptBack">← Danh mục</button><h3>Airport</h3><span id="dbxAptTotal"></span><span id="dbxAptUtc" class="dbx-apt-utc"></span><input type="search" id="dbxAptQ" aria-label="Tìm sân bay hoặc quốc gia" placeholder="ICAO / quốc gia…"></div><div class="dbx-air-layout"><nav id="dbxAptCountries" aria-label="Quốc gia"></nav><div class="dbx-air-content"><div class="dbx-air-heading"><h3 id="dbxAptCountry"></h3><span id="dbxAptCount"></span></div><div class="dbx-air-scroll"><table aria-label="Danh mục sân bay"><thead><tr><th>ICAO</th><th>Quốc gia</th><th>UTC</th><th>Local time</th></tr></thead><tbody id="dbxAptRows"></tbody></table></div></div></div>';
+    aptPane.innerHTML = '<div class="dbx-air-toolbar"><button class="btn small" type="button" id="dbxAptBack">← Danh mục</button><h3>Airport</h3><span id="dbxAptTotal"></span><span id="dbxAptUtc" class="dbx-apt-utc"></span><input type="search" id="dbxAptQ" aria-label="Tìm sân bay hoặc quốc gia" placeholder="ICAO / quốc gia…"></div><div class="dbx-air-layout"><nav id="dbxAptCountries" aria-label="Quốc gia"></nav><div class="dbx-air-content"><div class="dbx-air-heading"><h3 id="dbxAptCountry"></h3><span id="dbxAptCount"></span><span id="dbxAptNote"></span></div><div class="dbx-air-scroll"><table aria-label="Danh mục sân bay"><thead><tr><th>ICAO</th><th>Quốc gia</th><th>UTC</th><th>Local time</th></tr></thead><tbody id="dbxAptRows"></tbody></table></div></div></div>';
     wrap.appendChild(aptPane);
     var aptStyle = document.createElement("style");
     aptStyle.textContent = '#dbxAptPane{color:var(--x-ink);font-size:16px;min-height:0;flex:1;flex-direction:column;gap:18px}'
@@ -184,6 +187,14 @@
       + '#dbxAptPane .dbx-apt-icao{font:750 16px var(--x-mono);color:var(--x-red)!important;-webkit-text-fill-color:var(--x-red)!important}'
       + '#dbxAptPane .dbx-apt-lt{font:700 17px var(--x-mono);font-variant-numeric:tabular-nums}#dbxAptPane .dbx-apt-day{font-size:12px;color:var(--x-ink2);margin-left:6px}'
       + '.dbx-apt-utc{font:700 15px var(--x-mono);color:var(--x-ink2)}'
+      + '#dbxAptPane .dbx-apt-tz{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+      + '#dbxAptPane .dbx-apt-fixed{padding:2px 9px;border-radius:999px;font:700 12px/1.6 system-ui,sans-serif;background:color-mix(in srgb,var(--x-red) 12%,var(--x-card));color:var(--x-red);border:1px solid color-mix(in srgb,var(--x-red) 35%,var(--x-card))}'
+      + '#dbxAptPane .dbx-apt-btn{font:600 13px system-ui,sans-serif;padding:4px 10px;border-radius:6px;border:1px solid var(--x-line);background:var(--x-card);color:var(--x-ink);cursor:pointer}'
+      + '#dbxAptPane .dbx-apt-btn:hover{border-color:var(--x-red);color:var(--x-red)}'
+      + '#dbxAptPane .dbx-apt-btn.go{background:var(--x-red);border-color:var(--x-red);color:var(--x-card)}'
+      + '#dbxAptPane .dbx-apt-in{width:96px;font:700 15px var(--x-mono);padding:5px 8px;border-radius:6px;border:1px solid var(--x-red);background:var(--x-card);color:var(--x-ink)}'
+      + '#dbxAptPane .dbx-apt-err{font-size:13px;color:var(--x-red);flex-basis:100%}'
+      + '#dbxAptNote{font-size:13px;color:var(--x-ink2)}'
       + '@media(max-width:760px){#dbxAptCountries{flex-direction:row;max-width:100%;align-self:stretch}#dbxAptCountries .btn{flex-shrink:0}}';
     document.head.appendChild(aptStyle);
     wrap.querySelector("#dbxAptTotal").textContent = aptRows.length + " sân · " + Object.keys(aptGroups).length + " quốc gia";
@@ -202,7 +213,18 @@
       wrap.querySelector("#dbxAptCountry").textContent = q || aptCc==="ALL" ? "Tất cả quốc gia" : ccName(aptCc);
       wrap.querySelector("#dbxAptCount").textContent = list.length + " sân bay";
       wrap.querySelector("#dbxAptRows").innerHTML = list.length ? list.slice(0,1500).map(function(r){
-        return '<tr><td class="dbx-apt-icao">'+r[0]+'</td><td>'+esc(ccName(r[1]))+'</td><td>'+aptUtcLabel(r[2])+'</td><td class="dbx-apt-lt" data-off="'+r[2]+'">'+aptLocal(r[2])+'</td></tr>';
+        var off = aptOff(r), fixed = !!aptOv[r[0]], tz;
+        if(aptAdmin && aptEdit === r[0]){
+          tz = '<input class="dbx-apt-in" type="text" value="'+esc((/^-/.test(off)?"":"+")+off)+'" aria-label="Múi giờ '+r[0]+'" placeholder="+07:00">'
+            + '<button type="button" class="dbx-apt-btn go" data-apt-save="'+r[0]+'">Lưu</button>'
+            + (fixed ? '<button type="button" class="dbx-apt-btn" data-apt-reset="'+r[0]+'" title="Về giá trị gốc '+aptUtcLabel(r[2])+'">↺ Gốc</button>' : '')
+            + '<button type="button" class="dbx-apt-btn" data-apt-cancel="1">Huỷ</button><span class="dbx-apt-err" hidden></span>';
+        } else {
+          tz = '<span>'+aptUtcLabel(off)+'</span>'
+            + (fixed ? '<span class="dbx-apt-fixed" title="Admin đã sửa — gốc '+aptUtcLabel(r[2])+'">Đã sửa · gốc '+aptUtcLabel(r[2])+'</span>' : '')
+            + (aptAdmin ? '<button type="button" class="dbx-apt-btn" data-apt-edit="'+r[0]+'">✎ Sửa</button>' : '');
+        }
+        return '<tr><td class="dbx-apt-icao">'+r[0]+'</td><td>'+esc(ccName(r[1]))+'</td><td><div class="dbx-apt-tz">'+tz+'</div></td><td class="dbx-apt-lt" data-off="'+off+'">'+aptLocal(off)+'</td></tr>';
       }).join("") : '<tr><td colspan="4">Không tìm thấy sân bay.</td></tr>';
       wrap.querySelectorAll("[data-apt-cc]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.aptCc===(q ? "ALL" : aptCc))); });
       tickApt();
@@ -213,6 +235,35 @@
     }
     wrap.querySelector("#dbxAptCountries").onclick = function(e){ var b=e.target.closest("[data-apt-cc]"); if(!b) return; aptCc=b.dataset.aptCc; wrap.querySelector("#dbxAptQ").value=""; drawApt(); };
     wrap.querySelector("#dbxAptQ").addEventListener("input", drawApt);
+    function aptSave(icao, utc){
+      var cell = wrap.querySelector("#dbxAptRows .dbx-apt-err");
+      fetch("/api/airport/tz", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({icao: icao, utc: utc})})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if(!d || d.error || !d.ok){ if(cell){ cell.hidden = false; cell.textContent = (d && d.error) || "Không lưu được, thử lại."; } return; }
+          aptOv = d.rows || {}; aptEdit = ""; drawApt();
+        })
+        .catch(function(){ if(cell){ cell.hidden = false; cell.textContent = "Không lưu được, thử lại."; } });
+    }
+    wrap.querySelector("#dbxAptRows").addEventListener("click", function(e){
+      var b = e.target.closest("button"); if(!b || !aptAdmin) return;
+      if(b.dataset.aptEdit){ aptEdit = b.dataset.aptEdit; drawApt(); var inp = wrap.querySelector("#dbxAptRows .dbx-apt-in"); if(inp){ inp.focus(); inp.select(); } }
+      else if(b.dataset.aptCancel){ aptEdit = ""; drawApt(); }
+      else if(b.dataset.aptReset){ aptSave(b.dataset.aptReset, ""); }
+      else if(b.dataset.aptSave){ aptSave(b.dataset.aptSave, wrap.querySelector("#dbxAptRows .dbx-apt-in").value); }
+    });
+    wrap.querySelector("#dbxAptRows").addEventListener("keydown", function(e){
+      if(!e.target.classList || !e.target.classList.contains("dbx-apt-in")) return;
+      if(e.key === "Enter"){ e.preventDefault(); aptSave(aptEdit, e.target.value); }
+      else if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); aptEdit = ""; drawApt(); }
+    });
+    fetch("/api/airport/tz").then(function(r){ return r.json(); }).then(function(d){
+      if(!d || !d.ok) return;
+      aptOv = d.rows || {}; aptAdmin = !!d.admin;
+      var note = wrap.querySelector("#dbxAptNote");
+      if(note) note.textContent = aptAdmin ? "Admin sửa được múi giờ từng sân — Flight Planning tính UTC theo giá trị đã sửa." : "Chỉ xem — Admin mới sửa múi giờ.";
+      if(aptPane.style.display !== "none") drawApt();
+    }).catch(function(){});
     wrap.querySelector("#dbxAptQ").addEventListener("search", drawApt);
     wrap.querySelector("#dbxAptQ").addEventListener("keydown", function(e){ if(e.key==="Escape"){ this.value=""; drawApt(); } });
     wrap.querySelector("#dbxAptBack").onclick = function(){ closePanes(); };

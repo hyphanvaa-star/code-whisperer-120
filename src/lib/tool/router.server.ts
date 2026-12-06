@@ -155,6 +155,7 @@ export async function handleToolApi(request: Request): Promise<Response> {
     if (!a) return json({ error: "Phiên đăng nhập hết hạn, đăng nhập lại." }, 401);
     if ("forbidden" in a) return json({ error: "Tài khoản chưa được quản trị viên cấp quyền dispatcher." }, 403);
     ctx = { ...mkCtx(a.userId, a.supabase), sessionId: a.sessionId };
+    await (await import("./airport_tz.server")).ensureAirportTz(a.supabase);
   } else {
     ctx = mkCtx("", null as unknown as Ctx["supabase"]);
   }

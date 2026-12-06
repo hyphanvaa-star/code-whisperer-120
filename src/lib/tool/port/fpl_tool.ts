@@ -6,6 +6,7 @@ import * as taf from "./taf";
 import type { TafRec } from "./taf";
 import { limitKhbPilotName } from "../../khb-pilot-name";
 import WORLD_TZ from "../data/world_tz.json";
+import { airportTzOverride } from "./airport_tz";
 import { selectCostIndexRow } from "./cost_index_region";
 
 export type Raw = Record<string, any>;
@@ -556,7 +557,7 @@ export class Db {
 
   timezone(code: unknown): string {
     const key = String(code ?? "").trim().toUpperCase();
-    return String(this.tz[key] || this.tz[icaoFromIata(key)] || "");
+    return String(airportTzOverride(key) || this.tz[key] || this.tz[icaoFromIata(key)] || "");
   }
 }
 

@@ -53,6 +53,7 @@ export const ADMIN_ONLY_KEYS = new Map<string, string>([
   ["fpl.route_suffix", "Route"],
   ["fpl.pcr_limits", "PCR"],
   ["fpl.atc_fix", "Data Convert"],
+  ["airport.tz", "múi giờ sân bay"],
 ]);
 
 /** Error text when a non-admin tries to save an admin-only table, else null. */
