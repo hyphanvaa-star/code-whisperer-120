@@ -23,14 +23,22 @@ export function runwayLengthMeters(size: string): number | null {
   return Math.round(/^(ft|feet)$/.test(unit) ? value * 0.3048 : value);
 }
 
+/** Only the closure labels before the procedure note identify closed ends. */
+export function runwayPairClosed(pair: string, closureValue: string): boolean {
+  const labels = (String(closureValue || '').split('·')[0] || '').replace(/\b[A-Z]{1,2}\d{3,5}\/\d{2}\b/gi, '');
+  const closed = new Set(labels.toUpperCase().match(/\b(?:0[1-9]|[12]\d|3[0-6])[LCR]?\b/g) || []);
+  return pair.toUpperCase().split('/').some(end => closed.has(end));
+}
+
 export function patchNotamRunwayCountPage(html: string): string {
   const inventory: Record<string, string[]> = {};
   for (const [icao, rows] of Object.entries(runwayRows)) {
     const pairs = runwayInventory(rows);
     if (pairs.length) inventory[icao] = pairs;
   }
-  return html.replace('function nmPaintVerdictRow(row, items, secKey, flightId){',
-    'const nmRunwayInventory = ' + JSON.stringify(inventory) + ';\n' + runwayLengthMeters.toString() + '\nconst nmRunwayBriefCache = {};\nfunction nmPaintVerdictRow(row, items, secKey, flightId){')
+  return html.replace('</style>', '.nm-rwy-closed{color:var(--red);font-weight:800;}\n</style>')
+    .replace('function nmPaintVerdictRow(row, items, secKey, flightId){',
+    'const nmRunwayInventory = ' + JSON.stringify(inventory) + ';\n' + runwayLengthMeters.toString() + '\n' + runwayPairClosed.toString() + '\nconst nmRunwayBriefCache = {};\nfunction nmPaintVerdictRow(row, items, secKey, flightId){')
     .replace('  nmPaintVerdictValue(li, row, items, secKey, flightId || "");', `  nmPaintVerdictValue(li, row, items, secKey, flightId || "");
   if(secKey === "rwy"){
     const code = String(row.icao || row.label || "").trim().toUpperCase();
@@ -50,7 +58,9 @@ export function patchNotamRunwayCountPage(html: string): string {
           const matches = rwys.filter(r => String(r.pair || "").toUpperCase().split("/").sort().join("/") === pair);
           const lengths = [...new Set(matches.map(r => runwayLengthMeters(r.size)).filter(v => v !== null))];
           const line = document.createElement("span");
-          line.textContent = "RWY " + pair + " — " + (lengths.length === 1 ? lengths[0] + " m" : "Chưa có chiều dài");
+          const closed = runwayPairClosed(pair, row.value);
+          if(closed) line.className = "nm-rwy-closed";
+          line.textContent = "RWY " + pair + " — " + (lengths.length === 1 ? lengths[0] + " m" : "Chưa có chiều dài") + (closed ? " · ĐÓNG" : "");
           details.appendChild(line);
         });
       };

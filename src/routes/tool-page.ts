@@ -3596,7 +3596,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.80')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.81')
+    // V 8.81: tô đỏ từng cặp RWY đóng và ghi ĐÓNG; các cặp khác giữ màu thường, không xác nhận đang mở.
     // V 8.80: liệt kê từng cặp RWY và chiều dài mét từ Airport Info; thiếu dữ liệu ghi rõ, không suy chiều dài từ tọa độ.
     // V 8.79: Thông tin chung ghi tổng số RWY theo danh mục tham khảo; hai đầu cùng một đường băng tính một, không suy các RWY còn lại đang mở.
     // V 8.78: NOTAM đóng RWY tại sân của chuyến luôn CRITICAL (xét lịch D, không đọc được D thì theo B–C, không chờ AIP SUP); Thông tin chung hiện đúng số RWY và báo mức critical.

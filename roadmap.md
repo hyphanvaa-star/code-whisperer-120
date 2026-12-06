@@ -1,4 +1,5 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.81: tô đỏ cặp RWY đóng và thêm ĐÓNG trong Thông tin chung, giữ chiều dài và màu thường cho cặp khác; 14 kiểm thử đạt, trình bày mã trang phục vụ được kiểm tra bằng tài khoản thử/dữ liệu mẫu, chưa xác nhận chuyến thật JACK.
 - [x] V 8.80: Thông tin chung liệt kê từng cặp RWY và chiều dài mét từ Airport Info; thiếu chiều dài ghi rõ, không đoán từ tọa độ; giữ nguyên CRITICAL.
 - [x] V 8.79: Thông tin chung thêm tổng số RWY bên cạnh đường băng đóng; đếm cặp đầu đường băng một lần, thiếu dữ liệu ghi rõ chưa có; giữ nguyên mức CRITICAL. 21 kiểm thử và trình bày dữ liệu mẫu từ trang phục vụ đạt; chưa publish.
 - [ ] V 8.79: xác nhận trên chuyến thật JACK — không cấp được phiên JACK; cần JACK xem Thông tin chung trên chuyến đang tracking.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rows from '../../data/rwy_thr.json';
-import { runwayInventory, runwayLengthMeters } from '../notam_runway_count';
+import { runwayInventory, runwayLengthMeters, runwayPairClosed } from '../notam_runway_count';
 
 describe('runway inventory for closure summaries', () => {
   it('counts a reciprocal pair as one physical runway', () => {
@@ -31,5 +31,18 @@ describe('runway inventory for closure summaries', () => {
     for (const value of ['', 'Unknown', '3800', '0 m', '-100 m']) {
       expect(runwayLengthMeters(value)).toBeNull();
     }
+  });
+  it('identifies the closed 10R/28L pair without marking the parallel runway', () => {
+    expect(runwayPairClosed('10R/28L', '10R/28L A4495/26')).toBe(true);
+    expect(runwayPairClosed('10L/28R', '10R/28L A4495/26')).toBe(false);
+  });
+  it('matches either end of the physical pair including lowercase labels', () => {
+    expect(runwayPairClosed('10R/28L', '28l')).toBe(true);
+    expect(runwayPairClosed('07R/25L', '07R, 25L')).toBe(true);
+  });
+  it('does not read NOTAM IDs or SID/STAR notes as additional closures', () => {
+    expect(runwayPairClosed('10L/28R', '10R/28L A0010/26 · SID TEST1A của chuyến chỉ dùng RWY 10L đang đóng — cần đổi')).toBe(false);
+    expect(runwayPairClosed('08/26', '? A4495/26')).toBe(false);
+    expect(runwayPairClosed('10R/28L', '')).toBe(false);
   });
 });
