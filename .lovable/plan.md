@@ -38,6 +38,9 @@ Ví dụ lấy từ chính 3 file:
 - Dispatcher chỉ xem; Admin tải lên, thay thế, xóa.
 - Thẻ sân ở Flight Planning và Airport Info có nút **Tài liệu**, mở danh sách trang theo nhóm và tìm chữ trong tài liệu của sân đó.
 - Tải bản mới của một sân: giữ bản cũ đến khi bản mới đọc xong, sau đó mới thay.
+- File lớn (ví dụ file 256 MB của bạn): tải theo từng đoạn nhỏ, rớt mạng thì tải tiếp từ chỗ dừng, không phải làm lại từ đầu. Giới hạn mỗi file 500 MB.
+- Một PDF chứa nhiều sân: web đọc mã sân in trên từng trang (ví dụ "YMML/MEL") để tự chia trang về đúng sân; trang không nhận ra mã sân được liệt kê riêng để Admin gán tay.
+- File ZIP chứa nhiều PDF: web tự mở ra và nạp từng PDF bên trong.
 
 ## Phần 2 — Quy tắc và duyệt
 - Với các trang chữ, web gợi ý danh sách "điều có thể thành quy tắc", mỗi dòng kèm đoạn trích nguyên văn và số trang.
@@ -71,17 +74,17 @@ Flight Supervisor (theo chuyến):
 - Mục đỏ có nút Verify như các mục hiện tại; Verify xong chuyển xanh kèm "!".
 
 ## Thứ tự làm
-1. Kho tài liệu + xem trang + nút Tài liệu trên thẻ sân, thử với 3 file mẫu.
+1. Kho tài liệu (tải file lớn, chia theo sân) + xem trang + nút Tài liệu trên thẻ sân, thử với 3 file mẫu rồi file 256 MB của bạn.
 2. Gợi ý và duyệt quy tắc, cảnh báo trong Flight Planning.
 3. Mục AIRPORT DOC trong Validation của Flight Supervisor.
 4. Sau khi bạn dùng thử ổn mới nạp cả bộ vài GB.
 
 ## Chi tiết kỹ thuật
-- Lưu file: bucket riêng tư mới, trình duyệt tải thẳng lên bằng đường dẫn ký sẵn (file mẫu lớn nhất 21 MB, không đi qua máy chủ để tránh giới hạn bộ nhớ). Xem trang qua đường dẫn ký ngắn hạn; mọi lối đọc đều qua `assertDispatcher`.
+- Lưu file: bucket riêng tư mới (giới hạn 500 MB/file), trình duyệt tải thẳng lên kho theo kiểu nối tiếp từng đoạn (resumable), không đi qua máy chủ để tránh giới hạn bộ nhớ. Xem trang qua đường dẫn ký ngắn hạn; mọi lối đọc đều qua `assertDispatcher`.
 - Tách chữ theo trang chạy trong trình duyệt lúc tải lên, gửi về máy chủ theo lô nhỏ.
 - Bảng mới (RLS: dispatcher đọc, admin ghi):
   - `airport_docs`: icao, nguồn (Jeppesen/AIP), đường dẫn file, số trang, ngày tải, người tải.
-  - `airport_doc_pages`: doc, số trang, loại, mã trang, ngày hiệu lực, chữ, mã băm nội dung.
+  - `airport_doc_pages`: doc, icao của trang, số trang, loại, mã trang, ngày hiệu lực, chữ, mã băm nội dung.
   - `airport_doc_rules`: icao, tiêu đề, đoạn trích, trang gốc + mã băm, mức độ, điều kiện (JSON), trạng thái (gợi ý / đã duyệt / cần duyệt lại / bỏ qua), người duyệt.
 - Phân loại trang và đánh giá điều kiện là hàm thuần trong `port/`, có test: mỗi loại điều kiện một test, lấy giá trị từ 3 file mẫu.
 - Gợi ý quy tắc dùng Lovable AI trên chữ của trang Briefing/Noise/Sân; kết quả chỉ ghi ở trạng thái "gợi ý".
