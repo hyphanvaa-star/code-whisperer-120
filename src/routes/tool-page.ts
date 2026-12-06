@@ -81,6 +81,7 @@ import { patchDefectSourcePage } from '@/lib/tool/port/defect_source_page';
 import { patchAviwebEditorPage } from '@/lib/tool/port/aviweb_editor';
 import { patchThemeRestorePage } from '@/lib/tool/port/theme_restore';
 import { assessedVerdict } from '@/lib/tool/port/notam_summary';
+import { patchNotamRunwayCountPage } from '@/lib/tool/port/notam_runway_count';
 import { isVipMovement } from '@/lib/tool/port/notam_vip';
 import { EXTRA_CFG_JS } from '@/lib/tool/extra-cfg-shim';
 const NM_TRACK_UNID = 'if(n.unidentified_area){ const u = document.createElement("i"); u.className = "nm-unid"; u.textContent = "⚠ UNIDENTIFIED AREA"; u.title = "Không xác định được vùng ảnh hưởng — cần xem NOTAM/tài liệu tham chiếu"; tag.appendChild(u); }';
@@ -3595,7 +3596,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.78')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.79')
+    // V 8.79: Thông tin chung ghi tổng số RWY theo danh mục tham khảo; hai đầu cùng một đường băng tính một, không suy các RWY còn lại đang mở.
     // V 8.78: NOTAM đóng RWY tại sân của chuyến luôn CRITICAL (xét lịch D, không đọc được D thì theo B–C, không chờ AIP SUP); Thông tin chung hiện đúng số RWY và báo mức critical.
     // V 8.77: màu giao diện chọn ở nút ĐÊM lưu theo tài khoản, mở web ở máy nào cũng tự hiện; rê qua ô Mặc định không còn xoá màu đã lưu.
     // V 8.76: thẻ rê chuột sân bay nhận cả sân nước ngoài (IATA → ICAO qua từ điển), thiết kế lại thẻ sân bay và khối TAF tô màu.
@@ -4062,6 +4064,7 @@ function paintExtra(td, f){`)
   cached = patchNotamTrackStorePage(cached);
   cached = patchNotamFleetRoutePage(cached);
   cached = patchNotamObstaclePage(cached);
+  cached = patchNotamRunwayCountPage(cached);
   cached = patchCmpQuietLogPage(cached);
   cached = patchCmpQuietRefreshPage(cached);
   cached = patchHandoverDatePage(cached);
