@@ -1,4 +1,6 @@
 # Roadmap — Dispatch Board web app
+- [x] V 8.88: Database → Airport Docs — kho tài liệu AIP/Jeppesen theo sân (xem đúng trang, tìm chữ), lưu ý do Admin duyệt (gợi ý AI có đoạn trích nguyên văn), cảnh báo ở ô sân Flight Planning và mục AIRPORT DOC của Validation. 15 kiểm thử đạt; giao diện thử với dữ liệu thật của YMML qua trang phục vụ; chưa publish.
+- [ ] V 8.88: thử Airport Docs bằng tài khoản Admin thật (mở sân, bấm Gợi ý, Duyệt, xem ô sân đổi màu) — không cấp được phiên đăng nhập; cần JACK/Admin thử trên preview.
 - [x] V 8.81: tô đỏ cặp RWY đóng và thêm ĐÓNG trong Thông tin chung, giữ chiều dài và màu thường cho cặp khác; 14 kiểm thử đạt, trình bày mã trang phục vụ được kiểm tra bằng tài khoản thử/dữ liệu mẫu, chưa xác nhận chuyến thật JACK.
 - [x] V 8.80: Thông tin chung liệt kê từng cặp RWY và chiều dài mét từ Airport Info; thiếu chiều dài ghi rõ, không đoán từ tọa độ; giữ nguyên CRITICAL.
 - [x] V 8.79: Thông tin chung thêm tổng số RWY bên cạnh đường băng đóng; đếm cặp đầu đường băng một lần, thiếu dữ liệu ghi rõ chưa có; giữ nguyên mức CRITICAL. 21 kiểm thử và trình bày dữ liệu mẫu từ trang phục vụ đạt; chưa publish.

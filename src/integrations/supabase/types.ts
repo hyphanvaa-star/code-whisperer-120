@@ -39,6 +39,137 @@ export type Database = {
         }
         Relationships: []
       }
+      airport_doc_pages: {
+        Row: {
+          body: string
+          chart_id: string
+          doc_id: string
+          eff: string
+          hash: string
+          icao: string
+          kind: string
+          page: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          chart_id?: string
+          doc_id: string
+          eff?: string
+          hash?: string
+          icao: string
+          kind?: string
+          page: number
+          title?: string
+        }
+        Update: {
+          body?: string
+          chart_id?: string
+          doc_id?: string
+          eff?: string
+          hash?: string
+          icao?: string
+          kind?: string
+          page?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airport_doc_pages_doc_id_fkey"
+            columns: ["doc_id"]
+            isOneToOne: false
+            referencedRelation: "airport_docs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      airport_doc_rules: {
+        Row: {
+          chart_id: string
+          cond: NonNullable<Json>
+          created_at: string
+          icao: string
+          id: string
+          page: number | null
+          page_hash: string
+          quote: string
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chart_id?: string
+          cond?: NonNullable<Json>
+          created_at?: string
+          icao: string
+          id?: string
+          page?: number | null
+          page_hash?: string
+          quote?: string
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          chart_id?: string
+          cond?: NonNullable<Json>
+          created_at?: string
+          icao?: string
+          id?: string
+          page?: number | null
+          page_hash?: string
+          quote?: string
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      airport_docs: {
+        Row: {
+          bytes: number
+          icao: string
+          id: string
+          pages: number
+          path: string
+          sha256: string
+          source: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bytes?: number
+          icao: string
+          id?: string
+          pages?: number
+          path: string
+          sha256?: string
+          source?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          bytes?: number
+          icao?: string
+          id?: string
+          pages?: number
+          path?: string
+          sha256?: string
+          source?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       airport_profiles: {
         Row: {
           airport_name: string
