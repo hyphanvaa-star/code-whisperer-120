@@ -649,6 +649,29 @@ export function taf_at(code: string, when: Date | null, tafs: Record<string, Taf
   };
 }
 
+/** Enroute alternate: no ETP is known here, so the whole ETD→ETA span is shown; display-only, never feeds extra. */
+export function taf_enroute(code: string, from: Date | null, to: Date | null, tafs: Record<string, TafRec>, cfg?: ExtraWxCfg): Raw | null {
+  const icao = _icaoOf(code);
+  if (!icao || from === null || to === null || to.getTime() < from.getTime()) return null;
+  const rank = { ok: 0, missing: 1, nil: 2, bad: 3 } as const;
+  let worst = taf.advise(icao, from, tafs, cfg);
+  for (let t = from.getTime() + 30 * 60000; t <= to.getTime(); t += 30 * 60000) {
+    const next = taf.advise(icao, new Date(t), tafs, cfg);
+    if (rank[next.status] > rank[worst.status]) worst = next;
+  }
+  const hhmm = (d: Date) => String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+  const rec = tafs[icao];
+  return {
+    code: String(code || "").trim().toUpperCase(),
+    icao, role: "RALT", when: `${hhmm(from)}–${hhmm(to)}Z`,
+    segments: rec && !rec.nil && rec.groups?.length ? taf.segmentsForWindow(rec, from, to) : [...(worst.segments || [])],
+    raw: worst.raw || worst.snippet || "",
+    extra: 0,
+    why: String(worst.extra_why || worst.tip || ""),
+    status: worst.status,
+  };
+}
+
 export function eta_utc_hhmm(db: Db, flight: Raw): string {
   const when = eta_utc_when(db, flight);
   if (when === null) return "";
@@ -656,7 +679,7 @@ export function eta_utc_hhmm(db: Db, flight: Raw): string {
 }
 
 export function extra_from_taf(
-  db: Db, flight: Raw, tafs: Record<string, TafRec>, alts?: (string | undefined)[], cfg?: ExtraWxCfg,
+  db: Db, flight: Raw, tafs: Record<string, TafRec>, alts?: (string | undefined)[], cfg?: ExtraWxCfg, ralts?: string[],
 ): [string, string, Raw[]] {
   const arrived = eta_utc_when(db, flight);
   const departed = etd_utc_when(db, flight);
@@ -675,6 +698,14 @@ export function extra_from_taf(
   const dest = take(String(flight.arr || ""), arrived, "ETA");
   for (const code of alts || []) {
     if (code) take(code, arrived, "ETA");
+  }
+  // Enroute alternates are appended for the hover only; the extra verdict below stays destination-based.
+  const have = new Set(places.map((p) => String(p.icao)));
+  for (const code of ralts || []) {
+    const pack = taf_enroute(code, departed, arrived, tafs, cfg);
+    if (!pack || have.has(String(pack.icao))) continue;
+    have.add(String(pack.icao));
+    places.push(pack);
   }
   if (dest === null) {
     if (arrived === null) return ["", "không có ETA", places];

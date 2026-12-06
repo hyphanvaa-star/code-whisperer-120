@@ -323,7 +323,11 @@ export const routes: Routes = {
       const alts = [spec.talt, spec.alt1, spec.alt2];
       // Dispatcher-edited Planning date only shifts the weather time, never the Crewlist match.
       const wxFlight = withPlanDate(flight, (spec as ft.Raw)['plan_date']);
-      const [minutes, why, places] = ft.extra_from_taf(db, wxFlight, tafs as any, alts as any, wxCfg);
+      const rawRalts = (spec as ft.Raw)['ralts'];
+      const ralts = Array.isArray(rawRalts)
+        ? rawRalts.filter((c): c is string => typeof c === "string" && /^[A-Za-z]{3,4}$/.test(c)).slice(0, 12)
+        : [];
+      const [minutes, why, places] = ft.extra_from_taf(db, wxFlight, tafs as any, alts as any, wxCfg, ralts);
       if (minutes === "") {
         missed += 1;
         missedList.push(`${label(flight)}: ${why || "không có TAF"}`);

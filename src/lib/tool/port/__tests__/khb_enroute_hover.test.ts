@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enrouteAirportAt } from '../khb_airport_hover';
+import { enrouteAirportAt, enrouteAirports, patchKhbAirportHoverPage } from '../khb_airport_hover';
 
 describe('ENROUTE ALT pointer token', () => {
   it('selects each individual airport without taking adjacent airports', () => {
@@ -20,5 +20,12 @@ describe('ENROUTE ALT pointer token', () => {
     expect(enrouteAirportAt('rksi / icn', 8)).toBe('ICN');
     expect(enrouteAirportAt('/SGN123/ABCDE', 2)).toBe('');
     expect(enrouteAirportAt('/SGN123/ABCDE', 9)).toBe('');
+  });
+});
+describe('ENROUTE ALT airports sent for TAF', () => {
+  it('lists each airport once and skips flags', () => {
+    expect(enrouteAirports('/SGN/BKI/UPG/DRW/A')).toEqual(['SGN', 'BKI', 'UPG', 'DRW']);
+    expect(enrouteAirports('/pqc/DAD/PQC/C')).toEqual(['PQC', 'DAD']);
+    expect(enrouteAirports('')).toEqual([]);
   });
 });

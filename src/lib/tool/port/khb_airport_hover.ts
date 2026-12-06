@@ -15,8 +15,19 @@ export function enrouteAirportAt(text: string, index: number): string {
   return "";
 }
 
+/** Every whole airport code in the cell, once each; separators and route flags are skipped. */
+export function enrouteAirports(text: string): string[] {
+  const out: string[] = [];
+  for (const match of String(text || "").matchAll(/[^/\s,;]+/g)) {
+    const code = match[0].toUpperCase();
+    if (/^[A-Z]{3,4}$/.test(code) && !out.includes(code)) out.push(code);
+  }
+  return out.slice(0, 12);
+}
+
 const ENROUTE = `
 var ftEnrouteAirportAt = ${enrouteAirportAt.toString()};
+var ftEnrouteAirports = ${enrouteAirports.toString()};
 function ftEnrouteBox(st){
   const td = ftBox(st, "route", true), inp = td.querySelector("input");
   if(!inp) return td;
@@ -57,6 +68,7 @@ function ftEnrouteBox(st){
   });
   td.addEventListener("mouseleave", clear);
   ["pointerdown","input","keydown"].forEach(name => inp.addEventListener(name, clear));
+  inp.addEventListener("change", () => { ftBindTaf(false, true).catch(() => {}); });
   return td;
 }
 `;
@@ -226,6 +238,7 @@ function ftWatchTaf(el, source, limits){
     .replace('ftWatchTaf(arrCell, () => ftTafPlace(st, st.arr, "ETA"));', 'ftWatchTaf(arrCell, () => ftTafPlace(st, st.arr, "ETA"), () => ftLimHits(st).arr);')
     .replace('  if(why.length) inp.title = why.join("\\n");', '  if(inp.closest("[data-ft-airport-hover]")){ inp.removeAttribute("title"); inp.removeAttribute("data-tip"); return; }\n  if(why.length) inp.title = why.join("\\n");')
     .replace('  if(!t || !t.closest) return;\n  if(t.closest("#wrapGeneral', '  if(!t || !t.closest) return;\n  if(t.closest("[data-ft-airport-hover]")) return;\n  if(t.closest("#wrapGeneral')
+    .replace('alt2: st.alt2 || ""});', 'alt2: st.alt2 || "", ralts: ftEnrouteAirports(st.route)});')
     .replaceAll('tr.appendChild(ftBox(st, "route", true));', 'tr.appendChild(ftEnrouteBox(st));')
     .replaceAll('blank.appendChild(ftBox(pending, "route", true));', 'blank.appendChild(ftEnrouteBox(pending));')
     .replace('function ftWatchTaf(el, source, limits){', () => ENROUTE + '\nfunction ftWatchTaf(el, source, limits){')
