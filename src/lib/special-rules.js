@@ -108,7 +108,8 @@ export function srOnlyAircraftDisplay(row, f, groups) {
 
 /**
  * f: {reg, ac, dep, dest, alt1, alt2, talt, etops}
- * Trả [{role, sev:"critical"|"warning", text}] — role: DEP|DEST|ALT1|ALT2|TALT
+ * Trả [{role, sev:"critical"|"warning", text}] — role: DEP|DEST|ALT1|ALT2|TALT, và RALT khi f.ralts (sân ENROUTE ALT) được truyền:
+ * RALT chỉ vào các luật "mọi vai trò" (NO_ANY_ROLE, NOTE có sân), không vào luật theo DEP/DEST/ALT/TALT.
  */
 export function srEvaluate(row, f, groups) {
   if (!row || !row.rule) return [];
@@ -118,7 +119,8 @@ export function srEvaluate(row, f, groups) {
   const name = (row.note ? row.note + " — " : "") + srRuleLabel(row.rule);
   const who = (f.reg || f.ac || "Tàu") + ": ";
   const add = (role, sev, why) => out.push({ role, sev, text: who + name + " — " + why });
-  const roles = [["DEP", f.dep], ["DEST", f.dest], ["ALT1", f.alt1], ["ALT2", f.alt2], ["TALT", f.talt]].filter((p) => norm(p[1]));
+  const roles = [["DEP", f.dep], ["DEST", f.dest], ["ALT1", f.alt1], ["ALT2", f.alt2], ["TALT", f.talt]]
+    .concat((f.ralts || []).map((c) => ["RALT", c])).filter((p) => norm(p[1]));
   const at = (r) => roles.filter((p) => r.includes(p[0]));
   const apts = row.apts || [];
   const route = at(["DEP", "DEST"]);

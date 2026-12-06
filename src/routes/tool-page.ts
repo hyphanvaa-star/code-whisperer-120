@@ -68,6 +68,7 @@ import { patchPibwxAttachStatePage } from '@/lib/tool/port/pibwx_attach_state';
 import { patchCmpColFilterPage } from '@/lib/tool/port/cmp_col_filter';
 import { patchKhbAirportHoverPage } from '@/lib/tool/port/khb_airport_hover';
 import { patchKhbAirportWxPage } from '@/lib/tool/port/khb_airport_wx';
+import { patchKhbEnrouteAlertPage } from '@/lib/tool/port/khb_enroute_alert';
 import { patchCmpCrewHoverPage } from '@/lib/tool/port/cmp_crew_hover';
 import { patchNotamChangePopupPage } from '@/lib/tool/port/notam_change_popup';
 import { patchNotamProcedureHighlightPage } from '@/lib/tool/port/notam_procedure_highlight';
@@ -3596,7 +3597,8 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.85')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.86')
+    // V 8.86: ô ENROUTE ALT tô đỏ khi có sân WX xấu hoặc dính giới hạn (sân đóng, APU, luật mọi vai trò); curfew so với khung ETD→ETA.
     // V 8.85: Admin sửa múi giờ từng sân trong Database → Airport; mọi phép đổi giờ địa phương → UTC dùng giá trị đã sửa.
     // V 8.84: khôi phục bảng KHB không còn giữ gói TAF cũ (thiếu sân ENROUTE ALT); nạp lại TAF sau khi khôi phục.
     // V 8.83: TAF nạp luôn cho mọi sân trong ENROUTE ALT (khung ETD→ETA), chỉ để hover, không đổi Extra.
@@ -4054,7 +4056,7 @@ function paintExtra(td, f){`)
     .replace('function renderCompareTable(d, opts){', FILE_CHECK_FN + 'function renderCompareTable(d, opts){')
     .replace('</head>', FILE_CHECK_CSS + '</head>')
     ;
-  cached = patchDefectSourcePage(patchNotamChangePopupPage(patchCmpCrewHoverPage(patchKhbAirportWxPage(patchKhbAirportHoverPage(cached)))))
+  cached = patchDefectSourcePage(patchNotamChangePopupPage(patchCmpCrewHoverPage(patchKhbEnrouteAlertPage(patchKhbAirportWxPage(patchKhbAirportHoverPage(cached))))))
     // Compare re-run button label: "Reload" (runs last so earlier patches still find "Cmp").
     .replace('data-talk="so lại FliteBrief / OFP.">Cmp</button>', 'data-talk="so lại FliteBrief / OFP.">Reload</button>')
     // V 6.13: Check OFP results open in a floating modal; the general tab is hidden.
