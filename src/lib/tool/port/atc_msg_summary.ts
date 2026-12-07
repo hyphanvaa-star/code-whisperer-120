@@ -20,7 +20,7 @@ const CSS = `
 #ftAtcModal.sum-on #ftAtcSum{display:block}
 #ftAtcModal.sum-on #ftAtcUseOrig,#ftAtcModal.sum-on #ftAtcCopy,#ftAtcModal.sum-on #ftAtcSel{display:none!important}
 #ftAtcModal:not(.sum-on) #ftAtcSumCopy{display:none!important}
-#ftAtcTabs button.sum{order:-1;align-self:stretch;padding:3px 14px;background:#e8112d!important;color:#fff!important;border:1px solid #e8112d!important;font-weight:800}
+#ftAtcTabs button.sum{order:-1;align-self:stretch;padding:3px 14px;background:#e8112d!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #e8112d!important;font-weight:800}
 #ftAtcTabs button.sum small{display:block;font-size:10px;font-weight:600;opacity:.9}
 #ftAtcTabs button.sum.sum-on{box-shadow:0 0 0 3px rgba(232,17,45,.35)}
 #ftAtcModal.sum-on #ftAtcTabs button.on{box-shadow:none}
@@ -50,6 +50,7 @@ const SCRIPT = `(function(){
     on = v;
     modal.classList.toggle("sum-on", v);
     if(tab) tab.classList.toggle("sum-on", v);
+    if(v) tabs.querySelectorAll("button.on").forEach(b => b.classList.remove("on"));
   }
   function open(){
     ftAtcFlush();
@@ -101,6 +102,7 @@ const SCRIPT = `(function(){
   exp.onclick = function(ev){
     if(!ftAtcMsg) return exp0 ? exp0.call(this, ev) : undefined;
     ftAtcFlush();
+    if(on) set(true);
     const text = all("\\r\\n");
     if(!text.trim()){ alert("Chưa có điện văn để xuất."); return; }
     const name = ftAtcFileName || "CHG-DLA.txt";
