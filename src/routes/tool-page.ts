@@ -3602,7 +3602,10 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.93')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.94')
+    // Briefing mặc định nằm trong D:\\Briefing (không xả ra gốc ổ D).
+    .split("Briefing = D:\\, RegNotice").join("Briefing = D:\\Briefing, RegNotice")
+    .split("Briefing: D:\\\\\\nRegNotice").join("Briefing: D:\\\\Briefing\\nRegNotice")
     // V 8.88: Database → Airport Docs (tài liệu AIP/Jeppesen theo sân); lưu ý Admin duyệt hiện ở ô sân Flight Planning và mục AIRPORT DOC của Validation.
     // V 8.87: NOTAM RWY gộp một thẻ cho mỗi sân, ghi Đóng x/y RWY, mỗi RWY một ô kèm số NOTAM.
     // V 8.86: ô ENROUTE ALT tô đỏ khi có sân WX xấu hoặc dính giới hạn (sân đóng, APU, luật mọi vai trò); curfew so với khung ETD→ETA.

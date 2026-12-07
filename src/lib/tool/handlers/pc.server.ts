@@ -18,7 +18,7 @@ import { detectMapping, normDate } from "../port/excelcmp_compare";
 // config.PATH_KEYS — label + default folder on the company PC.
 const PATH_KEYS: Record<string, [string, string]> = {
   notice: ["Folder notice (file cần add)", "\\\\172.30.85.253\\OMCFile\\VJC Files - OMC\\OMC PRIVATE\\HY\\EGTM-LIMIT-NOTICE"],
-  briefing: ["Folder briefing", "D:\\"],
+  briefing: ["Folder briefing", "D:\\Briefing"],
   reg: ["Folder RegNotice (tách MEL)", "D:\\regnotice"],
   pibwx: ["Folder PIB + WX (tải về)", "D:\\Pib+wx"],
   fpl: ["Folder Flight Plan (Outlook)", "D:\\FPL"],
