@@ -9,7 +9,14 @@ export function crewChangeMatches(rows: CrewRow[], role: string, from: unknown, 
   if (!newId) return false;
   const active = rows.filter(r => !r.deleted_on && !r.deadheading);
   const job = (r: CrewRow) => typeof r.job === 'object' ? r.job?.name : r.job;
-  return active.some(r => staffDigits(r.username) === newId && job(r) === role)
+  // FliteBrief also labels operating first officers as Pilot (job id 10).
+  // Keep Captain distinct: a matching staff ID alone cannot confirm a role.
+  const normaliseRole = (value: unknown) => {
+    const name = String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    return ['first officer', 'pilot', 'co-pilot', 'fo'].includes(name) ? 'first officer' : name;
+  };
+  const expectedRole = normaliseRole(role);
+  return !!expectedRole && active.some(r => staffDigits(r.username) === newId && normaliseRole(job(r)) === expectedRole)
     && (!oldId || oldId === newId || !active.some(r => staffDigits(r.username) === oldId));
 }
 

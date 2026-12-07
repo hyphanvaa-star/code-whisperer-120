@@ -20,6 +20,33 @@ describe('VJ642 current FliteBrief crew', () => {
   });
 });
 
+describe('VJC628 FliteBrief Pilot role', () => {
+  const captain = {username: 'VJC14906', job: {name: 'Captain'}};
+  const fo = {username: 'VJC16113', job: {name: 'Pilot'}};
+  it.each(['Pilot', 'First Officer', 'Co-Pilot', 'FO'])('confirms FO 16113 with job %s', name => {
+    expect(crewChangeMatches([captain, {...fo, job: {name}}], 'First Officer', '1234 OLD PILOT', '16113 HUYNH TRONG HIEU')).toBe(true);
+  });
+  it('accepts string roles with harmless case and whitespace differences', () => {
+    expect(crewChangeMatches([{...fo, job: '  first   officer  '}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(true);
+  });
+  it('does not treat Pilot as Captain or Captain as FO', () => {
+    expect(crewChangeMatches([fo], 'Captain', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+    expect(crewChangeMatches([captain], 'First Officer', '', '14906 BENJAMIN STUART SMITH')).toBe(false);
+  });
+  it('rejects wrong staff ID, deleted crew and deadheading Pilot', () => {
+    expect(crewChangeMatches([fo], 'First Officer', '', '16114 OTHER PILOT')).toBe(false);
+    expect(crewChangeMatches([{...fo, deleted_on: '2026-12-07'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+    expect(crewChangeMatches([{...fo, deadheading: true}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+  });
+  it('still waits when the old operating pilot is present', () => {
+    expect(crewChangeMatches([fo, {username: 'VJC1234', job: {name: 'Pilot'}}], 'First Officer', '1234 OLD PILOT', '16113 HUYNH TRONG HIEU')).toBe(false);
+  });
+  it('unknown or missing jobs do not prove a completed FO change', () => {
+    expect(crewChangeMatches([{...fo, job: 'Cabin Crew'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+    expect(crewChangeMatches([{username: 'VJC16113'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+  });
+});
+
 describe('KHB lightning actions', () => {
   const html = patchKhbCrewSyncPage(readFileSync('src/tool/page.html', 'utf8'));
   const start = html.indexOf('async function ftBoltClick(');

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { patchKhbCrewSyncPage } from '../khb_crew_sync';
+import { crewChangeMatches, patchKhbCrewSyncPage } from '../khb_crew_sync';
 
 const html = patchKhbCrewSyncPage(readFileSync('src/tool/page.html', 'utf8'));
 const syncStart = html.indexOf('function ftFbSync(');
@@ -33,6 +33,15 @@ const correct = { found: true, reg: 'VN-A580', std_utc: '1100', crew_checked: tr
     { key: 'foText', from: '1234 OLD', to: '7390 NEW', ok: true }] };
 
 describe('pending KHB per-cell FliteBrief read-back', () => {
+  it('FO 16113 with FliteBrief job Pilot completes the pending crew read-back', async () => {
+    const from = '1234 OLD PILOT', to = '16113 HUYNH TRONG HIEU';
+    const crew = [{username: 'VJC14906', job: {name: 'Captain'}}, {username: 'VJC16113', job: {name: 'Pilot'}}];
+    const {state, saved} = await readBack({...correct, crew_changes: [
+      {key: 'foText', from, to, ok: crewChangeMatches(crew, 'First Officer', from, to)},
+    ]}, undefined, st => { st.chg['foText'] = {from, to, src: 'crew', fbOk: false}; });
+    expect(state.chg['foText']).toMatchObject({fbOk: true, done: true});
+    expect(saved).toBe(1);
+  });
   it('only turns green after the exact changed aircraft, time and pilots read back correctly', async () => {
     const { state, saved } = await readBack(correct);
     for (const key of ['reg', 'etd', 'cptText', 'foText']) expect(state.chg[key]?.fbOk).toBe(true);
