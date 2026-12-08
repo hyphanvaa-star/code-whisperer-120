@@ -81,22 +81,18 @@ describe("omni.ts — fetchOmni window", () => {
     );
   }
 
-  it("before 17:00Z does not take next day page (08:00 ICT = 01:00Z)", async () => {
+  it("a flight on the earlier local day keeps that day's page", async () => {
     const day = { y: 2026, m: 7, d: 16 };
     const rows = await fetchBoth(mkOmni("915", day, "08:00", 1111.0), mkOmni("915", day, "08:00", 2222.0));
     expect(rows[0]!.est_payload).toBe(1111.0);
   });
 
-  it("exactly 17:00Z does not overwrite (00:00 ICT = 17:00Z)", async () => {
+  it("a flight listed on both pages takes the page of its own local day, whatever the hour", async () => {
     const day = { y: 2026, m: 7, d: 17 };
-    const rows = await fetchBoth(mkOmni("915", day, "00:00", 1111.0), mkOmni("915", day, "00:00", 2222.0));
-    expect(rows[0]!.est_payload).toBe(1111.0);
-  });
-
-  it("after 17:00Z takes next day page (00:30 ICT = 17:30Z)", async () => {
-    const day = { y: 2026, m: 7, d: 17 };
-    const rows = await fetchBoth(mkOmni("915", day, "00:30", 1111.0), mkOmni("915", day, "00:30", 2222.0));
-    expect(rows[0]!.est_payload).toBe(2222.0);
+    for (const hhmm of ["00:00", "00:30", "09:00"]) {
+      const rows = await fetchBoth(mkOmni("915", day, hhmm, 1111.0), mkOmni("915", day, hhmm, 2222.0));
+      expect(rows[0]!.est_payload).toBe(2222.0);
+    }
   });
 });
 
@@ -145,6 +141,28 @@ describe("omni.ts — match()", () => {
       mkOmni("5029", { y: 2026, m: 10, d: 26 }, "17:45", 20140.0, "TXN", "SGN"),
     ];
     expect(omni.match([fb], rows).get(5029)!.omni.est_payload).toBe(20140.0);
+  });
+
+  describe("VJ32 flies PRG-ALA then ALA-HAN under one number", () => {
+    const prgAla = mkOmni("32", { y: 2026, m: 11, d: 8 }, "18:25", 21660.0, "PRG", "ALA");
+    const alaHan = mkOmni("32", { y: 2026, m: 11, d: 9 }, "07:00", 24378.0, "ALA", "HAN");
+    const fbPrg = mkFb("32", new Date(Date.UTC(2026, 11, 8, 17, 25)), "PRG", "ALA"); // 18:25 Prague, same evening
+    const fbAla = new Flight({ id: 33, callsign: "VJC32", dep_iata: "ALA", dest_iata: "HAN", std: new Date(Date.UTC(2026, 11, 9, 2, 0)) });
+
+    it("each sector takes its own payload, although PRG-ALA leaves after 17:00Z", () => {
+      const got = omni.match([fbPrg, fbAla], [alaHan, prgAla]);
+      expect(got.get(32)!.omni.est_payload).toBe(21660.0);
+      expect(got.get(33)!.omni.est_payload).toBe(24378.0);
+    });
+    it("a missing sector stays empty instead of borrowing the other sector", () => {
+      expect(omni.match([fbPrg], [alaHan]).has(32)).toBe(false);
+      expect(omni.match([fbAla], [prgAla]).has(33)).toBe(false);
+    });
+    it("the departure day is the departure airport's local day, not Vietnam's", () => {
+      const nextEvening = mkOmni("32", { y: 2026, m: 11, d: 9 }, "18:25", 19000.0, "PRG", "ALA");
+      expect(omni.match([fbPrg], [nextEvening]).has(32)).toBe(false);
+      expect(omni.match([fbPrg], [nextEvening, prgAla]).get(32)!.omni.est_payload).toBe(21660.0);
+    });
   });
 
   it("MNL 03:00 LT is 19:00Z so today board takes next local day", () => {

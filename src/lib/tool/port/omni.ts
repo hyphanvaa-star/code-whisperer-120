@@ -7,8 +7,7 @@
 // `Date` objects built with `Date.UTC(...)` so the wall-clock numbers are kept
 // in the UTC getters, same convention as the other ports (taf.ts, notam_check.ts).
 import type { Flight } from "../core/models";
-import WORLD_TZ from "../data/world_tz.json";
-import { airportTzOverride } from "./airport_tz";
+import { airportTz } from "./airport_tz";
 
 export const API = "https://ifs-api.vietjetair.com/bo-api";
 export const WEB = "https://ifs-backoffice.vietjetair.com";
@@ -18,22 +17,9 @@ export const FLIGHTS_EXPORT = "/api/v1/cargo/flights/export";
 export const PREPAYLOAD = "/api/v1/cargo/reports/pre-payload";
 
 export const WINDOW_H = 12.0;
-// Qua 17:00Z là sóng đêm / qua ngày.
-const OVERWRITE_AFTER_Z: readonly [number, number] = [17, 0];
-
-// Omni STD là giờ địa phương sân bay ĐI. Không phải lúc nào cũng +7 (MNL = +8).
-const IATA_UTC_H: Record<string, number> = {
-  MNL: 8, CEB: 8, CRK: 8, DVO: 8, KLO: 8,
-  HKG: 8, MFM: 8, TPE: 8,
-  CAN: 8, PVG: 8, PEK: 8, PKX: 8, SZX: 8, CKG: 8,
-  SIN: 8, KUL: 8, BKI: 8, PEN: 8,
-  ICN: 9, PUS: 9, CJU: 9,
-  NRT: 9, HND: 9, KIX: 9, FUK: 9, NGO: 9,
-  SYD: 10, MEL: 10, BNE: 10, PER: 8,
-  DEL: 5.5, BOM: 5.5,
-  DXB: 4, AUH: 4,
-  RGN: 6.5,
-};
+// Một bản ghi Omni lệch không quá ngần này giờ so với STD (UTC) vẫn là cùng một lần cất cánh dù
+// khác ngày lịch (đổi giờ qua nửa đêm, múi giờ trong bảng lệch 1 giờ).
+export const SAME_SLOT_H = 3.0;
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -317,20 +303,10 @@ function stdOnDay(x: OmniFlight, day: { y: number; m: number; d: number }): bool
   return x.std_local !== null && sameUtcDate(x.std_local, day.y, day.m, day.d);
 }
 
-/** STD tab so sánh (UTC) đã qua 17:00Z. */
-function after1700z(stdUtc: Date): boolean {
-  const h = stdUtc.getUTCHours(), m = stdUtc.getUTCMinutes();
-  return h > OVERWRITE_AFTER_Z[0] || (h === OVERWRITE_AFTER_Z[0] && m > OVERWRITE_AFTER_Z[1]);
-}
-
-/** Lệch UTC của sân bay đi (giờ). Bảng riêng trước, rồi Airport Database
- * (world_tz) — sân lạ như TXN không được rơi về +7 kẻo bốc nhầm bản ghi Omni. */
+/** Lệch UTC của sân bay đi (giờ), đọc từ Airport Database: bản Admin sửa trước, rồi bảng có sẵn.
+ * Không còn bảng riêng hay mốc giờ cố định theo Việt Nam — sân nào tính theo giờ sân đó. */
 export function iataUtcOffsetH(iata: string): number {
-  const code = (iata || "").trim().toUpperCase();
-  const fixed = airportTzOverride(code); // Admin sửa trong Database → Airport thắng mọi bảng có sẵn
-  const own = IATA_UTC_H[code];
-  if (!fixed && own !== undefined) return own;
-  const m = /^([+-])?(\d{1,2}):(\d{2})$/.exec(String(fixed || (WORLD_TZ as Record<string, string>)[code] || ""));
+  const m = /^([+-])?(\d{1,2}):(\d{2})$/.exec(airportTz(iata));
   if (m) return (m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60);
   return 7;
 }
@@ -345,12 +321,9 @@ export function omniStdUtc(x: OmniFlight): Date | null {
   return new Date(x.std_local.getTime() - iataUtcOffsetH(x.dep) * 3600_000);
 }
 
-/** Cùng khóa ở hai trang ngày: chỉ ghi đè bản ngày sau nếu STD > 17:00Z. */
+/** Cùng khóa ở hai trang ngày: giữ bản của trang đúng ngày STD địa phương của chuyến. */
 function preferDepartureDay(oldX: OmniFlight, newX: OmniFlight, queryDay: { y: number; m: number; d: number }): OmniFlight {
-  if (!stdOnDay(newX, queryDay)) return oldX;
-  const utc = omniStdUtc(newX);
-  if (utc !== null && after1700z(utc)) return newX;
-  return oldX;
+  return stdOnDay(newX, queryDay) ? newX : oldX;
 }
 
 function dayStr(day: { y: number; m: number; d: number }): string {
@@ -415,7 +388,7 @@ export interface FetchOpts {
 
 /**
  * Tải EST từ Dashboard OMC (đủ Total Flight). Mặc định lấy hôm nay → mai.
- * Cùng khóa ở hai trang ngày: chỉ ghi đè bản ngày sau khi STD (UTC) đã qua 17:00Z.
+ * Cùng khóa ở hai trang ngày: lấy bản của trang trùng ngày STD địa phương.
  */
 export async function fetchOmni(creds: OmniCredentials, opts: FetchOpts = {}): Promise<OmniFlight[]> {
   const [defF, defT] = defaultSpan();
@@ -471,10 +444,10 @@ function fbLocalDate(stdUtc: Date, depIata = ""): { y: number; m: number; d: num
 }
 
 /**
- * Ghép theo số hiệu + ngày STD + chặng + giờ gần nhất trong ±window_h.
- * Omni ghi giờ địa phương, FliteBrief ghi UTC. Nếu còn nhiều ứng viên thì ưu
- * tiên cùng ngày STD (ICT) rồi mới xét chặng — tránh chuyến hôm nay ăn payload
- * ngày mai.
+ * Ghép theo số hiệu → đúng chặng → cùng lần cất cánh → giờ gần nhất trong ±window_h.
+ * Omni ghi giờ địa phương sân đi, FliteBrief ghi UTC; đổi giờ bằng múi giờ sân đi trong
+ * Airport Database. Chặng xét TRƯỚC ngày: cùng số hiệu bay nhiều chặng (VJ32 PRG-ALA rồi
+ * ALA-HAN) không bao giờ lấy payload của chặng khác; không có bản ghi đúng chặng thì bỏ trống.
  */
 export function match(flights: Iterable<Flight>, rows: Iterable<OmniFlight>, windowH = WINDOW_H): Map<number, Matched> {
   const byDigits = new Map<string, OmniFlight[]>();
@@ -487,49 +460,31 @@ export function match(flights: Iterable<Flight>, rows: Iterable<OmniFlight>, win
   const out = new Map<number, Matched>();
   for (const f of flights) {
     const d = (f.callsign ?? "").replace(/\D/g, "").replace(/^0+/, "");
-    const cands = byDigits.get(d) ?? [];
-    if (!cands.length || f.std === null) continue;
+    const all = byDigits.get(d) ?? [];
+    if (!all.length || f.std === null) continue;
+
+    const dep = (f.dep_iata || "").trim().toUpperCase(), dest = (f.dest_iata || "").trim().toUpperCase();
+    // Bản ghi Omni thiếu sân thì chưa biết chặng, vẫn xét; đã ghi sân khác thì loại hẳn.
+    const cands = dep && dest ? all.filter((x) => (!x.dep || x.dep === dep) && (!x.arr || x.arr === dest)) : all;
+    if (!cands.length) continue;
 
     const std = f.std;
+    const local = fbLocalDate(std, f.dep_iata);
     let near: Array<[OmniFlight, number]> = [];
     for (const x of cands) {
       const utc = omniStdUtc(x);
-      if (utc === null) continue;
+      if (utc === null || x.std_local === null) continue;
       const gap = (std.getTime() - utc.getTime()) / 3_600_000;
-      if (Math.abs(gap) <= windowH) near.push([x, gap]);
+      if (Math.abs(gap) > windowH) continue;
+      if (sameUtcDate(x.std_local, local.y, local.m, local.d) || Math.abs(gap) <= SAME_SLOT_H) near.push([x, gap]);
     }
     if (!near.length) continue;
 
     let note = "";
-    if (after1700z(std)) {
-      const qua = addDaysUtc({ y: std.getUTCFullYear(), m: std.getUTCMonth(), d: std.getUTCDate() }, 1);
-      const night = near.filter(([x]) => x.std_local !== null && sameUtcDate(x.std_local, qua.y, qua.m, qua.d));
-      if (night.length) {
-        if (night.length < near.length) note = "STD > 17:00Z, lấy chuyến qua ngày";
-        near = night;
-      }
-    } else {
-      const local = fbLocalDate(std, f.dep_iata);
-      const sameDay = near.filter(([x]) => x.std_local !== null && sameUtcDate(x.std_local, local.y, local.m, local.d));
-      if (sameDay.length) {
-        if (sameDay.length < near.length) note = "chọn chuyến cùng ngày STD, bỏ bản ngày khác";
-        near = sameDay;
-      } else {
-        continue;
-      }
-    }
+    if (cands.length < all.length) note = `${all.length} chuyến cùng số hiệu, chọn theo chặng`;
     if (near.length > 1) {
-      const hits = near.filter(([x]) => x.dep === (f.dep_iata || "").toUpperCase() && x.arr === (f.dest_iata || "").toUpperCase());
-      if (hits.length === 1) {
-        near = hits;
-        note = `${cands.length} chuyến cùng số hiệu, chọn theo chặng`;
-      } else if (hits.length) {
-        near = hits;
-      }
-      if (near.length > 1) {
-        near = [...near].sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
-        note = `CẢNH BÁO: ${near.length} chuyến Omni cùng số hiệu trong ±${windowH.toFixed(0)}h, chọn chuyến gần giờ nhất`;
-      }
+      near = [...near].sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+      note = `CẢNH BÁO: ${near.length} chuyến Omni cùng số hiệu và chặng trong ±${windowH.toFixed(0)}h, chọn chuyến gần giờ nhất`;
     }
 
     const [x, gap] = near[0]!;
