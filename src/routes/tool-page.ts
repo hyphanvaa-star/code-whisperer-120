@@ -81,6 +81,7 @@ import { patchNotamMapSearchPage } from '@/lib/tool/port/notam_map_search';
 import { patchNotamSectorStatePage } from '@/lib/tool/port/notam_sector_state';
 import { patchNotamTrackStorePage } from '@/lib/tool/port/notam_track_store';
 import { patchKhbGridNavPage } from '@/lib/tool/port/khb_grid_nav';
+import { patchKhbDuplicateFlightsPage } from '@/lib/tool/port/khb_duplicate_flights';
 import { patchAiChatImagePage } from '@/lib/tool/port/ai_chat_images';
 import aiImageScript from '@/tool/ai-image.js?raw';
 import { patchDefectSourcePage } from '@/lib/tool/port/defect_source_page';
@@ -3602,7 +3603,7 @@ function nmPaintPinBar(n, place){`)
     .replace('$("#ftTaxiTitle").textContent = "Taxi fuel — đang dùng cột " + active;', '$("#ftTaxiTitle").textContent = "Taxi fuel — tháng hiện tại " + active + ((d.prev_months || []).length ? " · đang nhớ quý trước " + d.prev_months.join(" / ") : "");')
     .replace('tool tự dùng cột trùng tháng hiện tại.', 'mỗi chuyến dùng cột trùng tháng cất cánh theo giờ UTC (23:55Z ngày cuối tháng vẫn là tháng cũ, 00:00Z là tháng mới). Khi nạp quý mới, bảng quý trước được nhớ lại cho các chuyến tháng cũ.')
     .replace('("Đã lưu. FPL đang dùng cột " + (d.month || "") + ".")', '("Đã lưu. Mỗi chuyến tra theo tháng cất cánh UTC" + ((d.prev_months || []).length ? "; chuyến tháng " + d.prev_months.join(" / ") + " vẫn dùng bảng quý trước đã nhớ." : "."))')
-    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.95')
+    .replace(/(id="appVersion"[^>]*>)V [\d.]+/, '$1V 8.96')
     // Briefing mặc định nằm trong D:\\Briefing (không xả ra gốc ổ D).
     .split("Briefing = D:\\, RegNotice").join("Briefing = D:\\Briefing, RegNotice")
     .split("Briefing: D:\\\\\\nRegNotice").join("Briefing: D:\\\\Briefing\\nRegNotice")
@@ -4073,6 +4074,7 @@ function paintExtra(td, f){`)
     .replace('</body>', () => `<script>${ofpCheckModalScript}</script></body>`)
     .replaceAll('btn.textContent = "Cmp";', 'btn.textContent = "Reload";');
   cached = patchKhbPersistencePage(cached);
+  cached = patchKhbDuplicateFlightsPage(cached);
   cached = patchKhbGridNavPage(cached);
   cached = patchAiChatImagePage(cached);
   cached = patchAviwebEditorPage(cached);
