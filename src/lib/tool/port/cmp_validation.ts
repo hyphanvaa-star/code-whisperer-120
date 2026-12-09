@@ -9,6 +9,11 @@ export function cmpValidationVerdict(items: { label: string; level: 'ok' | 'warn
   return 'good';
 }
 
+/** Detail activation follows the displayed verdict, including verified Good findings. */
+export function cmpValidationDetailOpens(verdict: string, trigger: 'hover' | 'click') {
+  return trigger === 'click' ? verdict === 'good' : verdict === 'warn' || verdict === 'bad';
+}
+
 /** A dispatcher-verified violation counts as passed for the verdict but stays flagged; only the exact verified finding is covered. */
 export function cmpValidationVerified<T extends { level: string }>(items: T[], isVerified: (item: T, index: number) => boolean) {
   return items.map((item, index) => (item.level === 'bad' && isVerified(item, index) ? { ...item, level: 'ok', verified: true } : item));
@@ -301,6 +306,7 @@ function cmpAtcPaint(r){
   cmpTipEnsure();
   if(false) td.title = wrongReg ? "Sai tàu: AviWeb " + cached.reg + " ≠ " + regIssues.join(" ≠ ") : cached ? cached.error || "AviWeb · " + new Date(cached.time).toISOString() : "Bấm ATC check để đọc AviWeb";
 }
+const cmpValidationDetailOpens = ${cmpValidationDetailOpens.toString()};
 function cmpTipEnsure(){
   if(window.__cmpTip) return;
   const tip = window.__cmpTip = document.createElement("div"); tip.className = "cmp-tip"; document.body.appendChild(tip);
@@ -318,10 +324,7 @@ function cmpTipEnsure(){
     const td = cmpValVerifySet(tip._cell.dataset.sid, Number(b.dataset.cmpVf), b.dataset.cmpVfOn === "1");
     if(td){ tip._cell = td; tip.innerHTML = td.dataset.ctip; }
   });
-  document.addEventListener("mouseover", e => {
-    if(tip.contains(e.target)){ clearTimeout(hideTimer); return; }
-    const c = e.target.closest && e.target.closest("td[data-ctip]");
-    if(!c){ hide(); return; }
+  const show = c => {
     clearTimeout(hideTimer);
     if(typeof tipRelease === "function") tipRelease();
     tip._cell = c;
@@ -340,6 +343,29 @@ function cmpTipEnsure(){
       tip.style.left = Math.max(12, Math.min(window.innerWidth - rect.width - 12, b.left + b.width/2 - rect.width/2)) + "px";
       tip.style.top = Math.max(12, Math.min(window.innerHeight - rect.height - 12, b.bottom + 8)) + "px";
     }
+  };
+  document.addEventListener("mouseover", e => {
+    if(tip.contains(e.target)){ clearTimeout(hideTimer); return; }
+    const c = e.target.closest && e.target.closest("td[data-ctip]");
+    if(!c){ hide(); return; }
+    if(c.dataset.w === "val" && !cmpValidationDetailOpens(c.dataset.val, "hover")){
+      if(tip._cell === c && tip.classList.contains("on")) clearTimeout(hideTimer);
+      else hide();
+      return;
+    }
+    show(c);
+  });
+  document.addEventListener("click", e => {
+    const c = e.target.closest && e.target.closest('td[data-w="val"][data-ctip]');
+    if(!c || !cmpValidationDetailOpens(c.dataset.val, "click")) return;
+    e.preventDefault(); e.stopPropagation();
+    show(c);
+  }, true);
+  document.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ clearTimeout(hideTimer); tip.classList.remove("on"); return; }
+    const c = e.target.closest && e.target.closest('td[data-w="val"][data-ctip]');
+    if(!c || !cmpValidationDetailOpens(c.dataset.val, "click") || !["Enter", " "].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation(); show(c);
   });
   document.addEventListener("mouseout", e => {
     const c = e.target.closest && e.target.closest("td[data-ctip]");
@@ -550,6 +576,7 @@ function cmpValPaint(sid){
   // CI/TAXI still loading must not hold the whole cell at "Chờ dữ liệu"; only a real read/compare result counts.
   const v = cmpValidationVerdict(items.filter(i => !(i.label === "CI/TAXI" && i.level === "pending")));
   td.dataset.val = v;
+  td.tabIndex = v === "good" ? 0 : -1;
   td.innerHTML = "";
   const head = document.createElement("div");
   head.className = "cmp-val-head";
@@ -697,6 +724,7 @@ html.night #cmpMessageChannel{--batch-paper:var(--batch-night-paper);--batch-ink
 .cmptbl td[data-w="val"]{min-width:74px;max-width:116px;white-space:nowrap;font-size:12px;line-height:1.35}
 .cmptbl .cmp-val-head{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;background:#e5e7eb;color:#374151}
 .cmptbl td[data-val="good"] .cmp-val-head{background:#16a34a;color:#fff}
+.cmptbl td[data-w="val"][data-val="good"]{cursor:pointer}
 .cmptbl td[data-val="warn"] .cmp-val-head{background:#facc15;color:#422006}
 .cmptbl td[data-val="bad"] .cmp-val-head{background:#dc2626;color:#fff}
 .cmptbl .cmp-val-flag,.cmp-vs-flag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:#f59e0b;color:#fff;-webkit-text-fill-color:#fff;font-weight:900;font-size:13px;line-height:1;vertical-align:middle}
