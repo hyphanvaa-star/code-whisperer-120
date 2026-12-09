@@ -2,22 +2,13 @@ import { staffDigits, type CrewRow } from './crewswap';
 import { cmpCrewPair } from './revision_baseline';
 import globalStyles from '@/styles.css?raw';
 
-/** Same identity as crew swaps: staff ID, active operating role, old pilot absent. */
-export function crewChangeMatches(rows: CrewRow[], role: string, from: unknown, to: unknown): boolean {
+/** Read-back confirms an active staff ID, independently of job/PIC metadata. */
+export function crewChangeMatches(rows: CrewRow[], _role: string, _from: unknown, to: unknown): boolean {
   const firstId = (v: unknown) => staffDigits(/^\s*(\d+)\b/.exec(String(v ?? ''))?.[1] ?? '');
-  const oldId = firstId(from), newId = firstId(to);
+  const newId = firstId(to);
   if (!newId) return false;
   const active = rows.filter(r => !r.deleted_on && !r.deadheading);
-  const job = (r: CrewRow) => typeof r.job === 'object' ? r.job?.name : r.job;
-  // FliteBrief also labels operating first officers as Pilot (job id 10).
-  // Keep Captain distinct: a matching staff ID alone cannot confirm a role.
-  const normaliseRole = (value: unknown) => {
-    const name = String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-    return ['first officer', 'pilot', 'co-pilot', 'fo'].includes(name) ? 'first officer' : name;
-  };
-  const expectedRole = normaliseRole(role);
-  return !!expectedRole && active.some(r => staffDigits(r.username) === newId && normaliseRole(job(r)) === expectedRole)
-    && (!oldId || oldId === newId || !active.some(r => staffDigits(r.username) === oldId));
+  return active.some(r => staffDigits(r.username) === newId);
 }
 
 type KhbChange = { fbOk?: boolean; done?: boolean; acked?: boolean };

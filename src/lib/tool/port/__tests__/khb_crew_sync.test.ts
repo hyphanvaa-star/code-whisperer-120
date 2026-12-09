@@ -11,11 +11,11 @@ describe('VJ642 current FliteBrief crew', () => {
   it('already updated FO 7390 is green separately', () => {
     expect(crewChangeMatches(crew, 'First Officer', '1234 OLD PILOT', '7390 PHAN TIEN DAT')).toBe(true);
   });
-  it('old pilot still present is not complete', () => {
-    expect(crewChangeMatches([...crew, {username: 'VJC0859', job: {name: 'Captain'}}], 'Captain', '0859 OLD', '15399 NEW')).toBe(false);
+  it('old pilot still present does not invalidate the matching new ID', () => {
+    expect(crewChangeMatches([...crew, {username: 'VJC0859', job: {name: 'Captain'}}], 'Captain', '0859 OLD', '15399 NEW')).toBe(true);
   });
-  it('wrong role or deadheading does not acknowledge CPT', () => {
-    expect(crewChangeMatches(crew, 'First Officer', '0859 OLD', '15399 NEW')).toBe(false);
+  it('ignores the role label but does not acknowledge deadheading CPT', () => {
+    expect(crewChangeMatches(crew, 'First Officer', '0859 OLD', '15399 NEW')).toBe(true);
     expect(crewChangeMatches([{...crew[0], deadheading: true}], 'Captain', '0859 OLD', '15399 NEW')).toBe(false);
   });
 });
@@ -29,21 +29,35 @@ describe('VJC628 FliteBrief Pilot role', () => {
   it('accepts string roles with harmless case and whitespace differences', () => {
     expect(crewChangeMatches([{...fo, job: '  first   officer  '}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(true);
   });
-  it('does not treat Pilot as Captain or Captain as FO', () => {
-    expect(crewChangeMatches([fo], 'Captain', '', '16113 HUYNH TRONG HIEU')).toBe(false);
-    expect(crewChangeMatches([captain], 'First Officer', '', '14906 BENJAMIN STUART SMITH')).toBe(false);
+  it('confirms either cell by ID regardless of Pilot or Captain labels', () => {
+    expect(crewChangeMatches([fo], 'Captain', '', '16113 HUYNH TRONG HIEU')).toBe(true);
+    expect(crewChangeMatches([captain], 'First Officer', '', '14906 BENJAMIN STUART SMITH')).toBe(true);
   });
   it('rejects wrong staff ID, deleted crew and deadheading Pilot', () => {
     expect(crewChangeMatches([fo], 'First Officer', '', '16114 OTHER PILOT')).toBe(false);
     expect(crewChangeMatches([{...fo, deleted_on: '2026-12-07'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
     expect(crewChangeMatches([{...fo, deadheading: true}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
   });
-  it('still waits when the old operating pilot is present', () => {
-    expect(crewChangeMatches([fo, {username: 'VJC1234', job: {name: 'Pilot'}}], 'First Officer', '1234 OLD PILOT', '16113 HUYNH TRONG HIEU')).toBe(false);
+  it('accepts the correct ID when the old pilot is also present', () => {
+    expect(crewChangeMatches([fo, {username: 'VJC1234', job: {name: 'Pilot'}}], 'First Officer', '1234 OLD PILOT', '16113 HUYNH TRONG HIEU')).toBe(true);
   });
-  it('unknown or missing jobs do not prove a completed FO change', () => {
-    expect(crewChangeMatches([{...fo, job: 'Cabin Crew'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
-    expect(crewChangeMatches([{username: 'VJC16113'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(false);
+  it('confirms ID even when job metadata is incorrect or missing', () => {
+    expect(crewChangeMatches([{...fo, job: 'Cabin Crew'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(true);
+    expect(crewChangeMatches([{username: 'VJC16113'}], 'First Officer', '', '16113 HUYNH TRONG HIEU')).toBe(true);
+  });
+});
+
+describe('VJC761 ID-only read-back', () => {
+  const crew = [{username: 'VJC17610', job: {name: 'First Officer'}}, {username: 'VJC9515', job: {name: 'First Officer'}}];
+  it('confirms CPT 9515 despite First Officer metadata and no PIC flag', () => {
+    expect(crewChangeMatches(crew, 'Captain', '17610 PHAM NGUYEN DANG KHOA', '9515 TRINH TRUNG CHUNG')).toBe(true);
+  });
+  it('confirms FO 17610 independently', () => {
+    expect(crewChangeMatches(crew, 'First Officer', '', '17610 PHAM NGUYEN DANG KHOA')).toBe(true);
+  });
+  it('rejects a different or missing target ID', () => {
+    expect(crewChangeMatches(crew, 'Captain', '', '9516 OTHER PILOT')).toBe(false);
+    expect(crewChangeMatches(crew, 'Captain', '', 'TRINH TRUNG CHUNG')).toBe(false);
   });
 });
 
